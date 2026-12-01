@@ -59,7 +59,7 @@ check() {
 
 name=merges_on_first_try
 check [ "$(run 0:)" = 0 ]
-check [ "$(cat "$fixtures/log")" = "pr merge 7 --rebase --match-head-commit abc123" ]
+check [ "$(cat "$fixtures/log")" = "pr merge 7 --squash --match-head-commit abc123" ]
 check [ ! -s "$fixtures/stdout" ]
 
 name=retries_when_base_moved

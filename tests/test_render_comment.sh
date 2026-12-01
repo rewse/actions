@@ -22,7 +22,7 @@ render() {
   "$script" "$fixtures/verdict.json" abc123 "$2"
 }
 
-out=$(render '{"risk":"low","summary":"Patch bump.","reasons":["a","b"]}' "Merged with rebase.")
+out=$(render '{"risk":"low","summary":"Patch bump.","reasons":["a","b"]}' "Merged with squash.")
 
 name=starts_with_marker
 check [ "$(head -n 1 <<<"$out")" = '<!-- dependabot-kiro-review -->' ]
@@ -35,7 +35,7 @@ check grep -qxF -- '- b' <<<"$out"
 
 name=includes_sha_and_outcome
 check grep -qF 'Evaluated commit: abc123' <<<"$out"
-check grep -qF 'Outcome: Merged with rebase.' <<<"$out"
+check grep -qF 'Outcome: Merged with squash.' <<<"$out"
 
 name=neutralizes_marker_in_summary
 out=$(render '{"risk":"high","summary":"<!-- dependabot-kiro-review -->","reasons":["<!-- x -->"]}' "Merge failed: <!-- y -->")

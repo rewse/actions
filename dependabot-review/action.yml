@@ -1,5 +1,5 @@
 name: Dependabot Review
-description: Rate the risk of a Dependabot PR with Kiro CLI and rebase-merge it when the risk is low and every other check passes.
+description: Rate the risk of a Dependabot PR with Kiro CLI and squash-merge it when the risk is low and every other check passes.
 
 inputs:
   app-client-id:
@@ -304,7 +304,7 @@ runs:
         PR: ${{ github.event.pull_request.number }}
       run: |
         case "$MERGED:$CI" in
-          true:*) outcome="Merged with rebase." ;;
+          true:*) outcome="Merged with squash." ;;
           false:*) outcome="Merge failed: $MERGE_ERROR" ;;
           *:fail) outcome="Not merged: a check failed." ;;
           *:none) outcome="Not merged: no other checks ran." ;;

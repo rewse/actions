@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebase-merges a PR, refusing to when its head is no longer HEAD_SHA. When
+# Squash-merges a PR, refusing to when its head is no longer HEAD_SHA. When
 # GitHub reports that the base branch moved during the merge, which happens
 # when the runs for several Dependabot PRs in one repository merge at the same
 # moment, waits and tries again, up to MERGE_ATTEMPTS times in all. Any other
@@ -15,7 +15,7 @@ retry_seconds=${MERGE_RETRY_SECONDS:-15}
 head_sha=${HEAD_SHA:?HEAD_SHA must be set}
 
 for ((attempt = 1; ; attempt++)); do
-  if err=$(gh pr merge "$1" --rebase --match-head-commit "$head_sha" 2>&1 >/dev/null); then
+  if err=$(gh pr merge "$1" --squash --match-head-commit "$head_sha" 2>&1 >/dev/null); then
     exit 0
   fi
   if [ "$attempt" -ge "$attempts" ] || [[ $err != *"Base branch was modified"* ]]; then
