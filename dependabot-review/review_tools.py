@@ -70,13 +70,14 @@ def read_text(
     note = ""
     with resolved.open("rb") as f:
         for _ in range(offset):
-            if not f.readline(READ_MAX_BYTES):
+            if _read_line(f) is None:
                 break
         number = offset
         while True:
-            raw = f.readline(READ_MAX_BYTES)
-            if not raw:
+            read = _read_line(f)
+            if read is None:
                 break
+            raw, cut = read
             number += 1
             if len(out) == limit:
                 note = (
@@ -84,18 +85,56 @@ def read_text(
                     f"read again with offset={number - 1} for more]"
                 )
                 break
-            line = f"{number}: {raw.decode('utf-8', 'replace').rstrip(chr(10))}"
-            size += len(line.encode()) + 1
-            if size > READ_MAX_BYTES:
+            prefix = f"{number}: "
+            text = raw.decode("utf-8", "replace")
+            line_size = len(prefix.encode()) + len(text.encode()) + 1
+            if cut:
+                line_size += len(_LINE_CUT)
+            if out and size + line_size > READ_MAX_BYTES:
                 note = (
                     f"[truncated: output exceeded {READ_MAX_BYTES} bytes; "
                     f"read again with offset={number - 1} for more]"
                 )
                 break
+            if not out and line_size > READ_MAX_BYTES:
+                # A line that alone exceeds the cap is shortened so that the
+                # next call can start after it instead of at the same offset.
+                room = READ_MAX_BYTES - len(prefix.encode()) - len(_LINE_CUT) - 1
+                text = text.encode()[:room].decode("utf-8", "ignore")
+                cut = True
+            if cut:
+                text += _LINE_CUT
+            line = prefix + text
+            size += len(line.encode()) + 1
             out.append(line)
     if note:
         out.append(note)
     return "\n".join(out)
+
+
+_LINE_CUT = " [line truncated]"
+
+
+def _read_line(f) -> tuple[bytes, bool] | None:
+    """Reads one newline-terminated line, keeping at most READ_MAX_BYTES of it.
+
+    Returns None at end of file, or the kept bytes without the newline and
+    whether bytes beyond the cap were discarded. The discarded bytes are read
+    in bounded chunks, so memory stays bounded for any line length.
+    """
+    raw = f.readline(READ_MAX_BYTES)
+    if not raw:
+        return None
+    if raw.endswith(b"\n"):
+        return raw[:-1], False
+    cut = False
+    while True:
+        rest = f.readline(READ_MAX_BYTES)
+        if not rest or rest == b"\n":
+            return raw, cut
+        cut = True
+        if rest.endswith(b"\n"):
+            return raw, cut
 
 
 def list_entries(path: str, roots: Sequence[Path], base: Path) -> str:

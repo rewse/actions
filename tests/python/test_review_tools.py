@@ -72,6 +72,46 @@ def test_read_caps(env):
     assert "[truncated" in out
 
 
+def test_read_truncates_long_line(env):
+    (env["base"] / "min.js").write_text("a" * 70_000 + "\nsecond\n")
+    out = read_text("min.js", env["roots"], env["base"])
+    lines = out.splitlines()
+    assert lines[0].startswith("1: aaaa")
+    assert lines[0].endswith("[line truncated]")
+    assert len(out.encode()) <= 64 * 1024 + 200
+    assert len(lines[0].encode()) + 1 <= 64 * 1024
+    assert "2: second" in out or "offset=1" in lines[-1]
+    assert "offset=0" not in out
+
+
+def test_read_counts_long_line_once(env):
+    (env["base"] / "min.js").write_text("a" * 70_000 + "\nsecond\n")
+    out = read_text("min.js", env["roots"], env["base"], offset=1)
+    assert out == "2: second"
+
+
+def test_read_keeps_line_numbers_after_long_line(env):
+    (env["base"] / "mid.js").write_text("first\n" + "b" * 200_000 + "\nthird\n")
+    out = read_text("mid.js", env["roots"], env["base"])
+    assert out.splitlines()[0] == "1: first"
+    assert "offset=1" in out.splitlines()[-1]
+
+    out = read_text("mid.js", env["roots"], env["base"], offset=1)
+    lines = out.splitlines()
+    assert lines[0].startswith("2: bbbb")
+    assert lines[0].endswith("[line truncated]")
+    assert "offset=2" in lines[-1]
+
+    out = read_text("mid.js", env["roots"], env["base"], offset=2)
+    assert out == "3: third"
+
+
+def test_read_line_exactly_at_chunk_size_not_marked(env):
+    (env["base"] / "exact.txt").write_text("c" * (64 * 1024) + "\nnext\n")
+    out = read_text("exact.txt", env["roots"], env["base"], offset=1)
+    assert out == "2: next"
+
+
 def test_grep_caps(env):
     (env["base"] / "many.txt").write_text("match\n" * 500)
     out = grep_files("match", env["roots"], env["base"])
