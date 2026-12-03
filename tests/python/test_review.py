@@ -1,6 +1,7 @@
 """Tests for the review agent entry point in dependabot-review/review.py."""
 
 import json
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -158,3 +159,30 @@ def test_build_agent_disables_tool_directory(monkeypatch):
     assert seen["load_tools_from_directory"] is False
     assert seen["tools"] == []
     assert seen["callback_handler"] is None
+
+
+@pytest.fixture
+def strands_logger():
+    logger = logging.getLogger("strands")
+    level = logger.level
+    yield logger
+    logger.setLevel(level)
+
+
+@pytest.mark.usefixtures("strands_logger")
+def test_main_silences_strands_logs(monkeypatch, caplog, capsys, paths, bedrock_env):
+    class LoggingAgent:
+        def __call__(self, prompt, **kwargs):
+            logging.getLogger("strands.tools.executors._executor").exception(
+                "tool_name=<read_file> | tool execution failed: secret-path"
+            )
+            raise RuntimeError("secret-path")
+
+    monkeypatch.setattr(review, "build_agent", lambda *args: LoggingAgent())
+    caplog.set_level(logging.DEBUG)
+
+    assert review.main(_argv(paths)) == 1
+    assert not [r for r in caplog.records if r.name.startswith("strands")]
+    captured = capsys.readouterr()
+    assert "secret-path" not in captured.err
+    assert "review failed: RuntimeError" in captured.err

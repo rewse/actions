@@ -12,6 +12,7 @@ Environment:
 """
 
 import argparse
+import logging
 import os
 import sys
 from pathlib import Path
@@ -84,6 +85,9 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """Writes the verdict to --output and returns 0, or returns 1 on failure."""
     args = _parse_args(argv)
+    # Strands logs tool failures with tracebacks that hold paths and patterns
+    # that the model chose, and stderr goes to the public workflow log.
+    logging.getLogger("strands").setLevel(logging.CRITICAL)
     try:
         api_key = os.environ["AWS_BEARER_TOKEN_BEDROCK"]
         region = os.environ["AWS_REGION"]
