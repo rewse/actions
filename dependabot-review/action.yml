@@ -99,12 +99,15 @@ runs:
 
     # The dependencies are downloaded here, before any step has the Bedrock API
     # key in its environment, and the review runs them from the same
-    # UV_PROJECT_ENVIRONMENT without syncing again.
+    # UV_PROJECT_ENVIRONMENT without syncing again. setup-uv runs in the
+    # action's directory so that the uv version comes from the action's files,
+    # not from the PR head checkout in the workspace.
     - name: Install uv
       if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
       uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       with:
         enable-cache: false
+        working-directory: ${{ github.action_path }}
 
     - name: Install the review dependencies
       if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
@@ -132,8 +135,10 @@ runs:
     # The PR body and diff are untrusted, so the model gets only read-only file
     # tools, which read only a copy of the checkout without .git and the prompt
     # inputs. run-review.sh starts review.py with env -i, so it gets no
-    # credential other than the Bedrock API key, and uv runs the dependencies
-    # that the earlier step synced without downloading anything.
+    # credential other than the Bedrock API key; it keeps only the Bedrock
+    # settings, PATH, HOME, and the uv paths that setup-uv exported. uv runs
+    # the dependencies that the earlier step synced without downloading
+    # anything.
     - name: Rate the risk with Bedrock
       if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
       shell: bash

@@ -33,12 +33,20 @@ workspace=$(cd "$fixtures/workspace" && pwd -P)
 input=$fixtures/input
 ran=$fixtures/uv-ran
 
+# The variables that setup-uv exports and run-review.sh passes on when set.
+setup_uv_vars=(UV_CACHE_DIR UV_PYTHON UV_PYTHON_ARCH UV_PYTHON_INSTALL_DIR
+  UV_TOOL_BIN_DIR UV_TOOL_DIR)
+unset_setup_uv=()
+for var in "${setup_uv_vars[@]}"; do
+  unset_setup_uv+=(-u "$var")
+done
+
 # run [VAR=value]...: runs the script with the fake uv first on PATH, the
 # Bedrock settings, and other credentials that it must not pass on. The
-# arguments override the defaults.
+# setup-uv variables start unset. The arguments override the defaults.
 run() {
   command rm -f "$ran"
-  env PATH="$fixtures/bin:$PATH" HOME="$fixtures" \
+  env "${unset_setup_uv[@]}" PATH="$fixtures/bin:$PATH" HOME="$fixtures" \
     GH_TOKEN=x AWS_ACCESS_KEY_ID=y \
     AWS_BEARER_TOKEN_BEDROCK=key AWS_REGION=us-east-1 BEDROCK_MODEL=model \
     UV_PROJECT_ENVIRONMENT="$fixtures/venv" "$@" \
@@ -51,6 +59,25 @@ args=$(grep '^arg=' <<<"$out" | sed 's/^arg=//')
 name=drops_other_credentials
 check [ -n "$out" ]
 check [ "$(grep -cE '^env=(GH_TOKEN|AWS_ACCESS_KEY_ID)=' <<<"$out")" = 0 ]
+# The fake uv must see exactly the allowlist. bash itself sets PWD, SHLVL,
+# and _.
+names=$(grep '^env=' <<<"$out" | sed 's/^env=//; s/=.*//' |
+  grep -vxE 'PWD|SHLVL|_' | sort | tr '\n' ' ')
+want="AWS_BEARER_TOKEN_BEDROCK AWS_EC2_METADATA_DISABLED AWS_REGION BEDROCK_MODEL HOME PATH UV_PROJECT_ENVIRONMENT "
+check [ "$names" = "$want" ]
+
+name=omits_unset_setup_uv_vars
+check [ "$(grep -cE '^env=UV_(CACHE_DIR|PYTHON|PYTHON_ARCH|PYTHON_INSTALL_DIR|TOOL_BIN_DIR|TOOL_DIR)=' <<<"$out")" = 0 ]
+
+name=passes_setup_uv_vars
+setup_uv_set=()
+for var in "${setup_uv_vars[@]}"; do
+  setup_uv_set+=("$var=$fixtures/$var")
+done
+out_uv=$(run "${setup_uv_set[@]}" 2>/dev/null)
+for var in "${setup_uv_vars[@]}"; do
+  check grep -qxF -- "env=$var=$fixtures/$var" <<<"$out_uv"
+done
 
 name=passes_bedrock_env
 for want in env=AWS_BEARER_TOKEN_BEDROCK=key env=AWS_REGION=us-east-1 \
