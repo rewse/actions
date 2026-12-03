@@ -7,6 +7,7 @@ import pytest
 import review
 from pydantic import ValidationError
 from review import Verdict
+from review_tools import make_tools
 
 
 class FakeAgent:
@@ -127,3 +128,33 @@ def test_main_requires_key(monkeypatch, paths, bedrock_env):
     assert review.main(_argv(paths)) == 1
     assert not paths["output"].exists()
     assert agent.calls == []
+
+
+def test_build_agent_has_only_review_tools(monkeypatch, tmp_path):
+    # A tools/ directory in the working directory must not add a tool.
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "extra.py").write_text(
+        "from strands import tool\n\n\n@tool\ndef extra() -> str:\n"
+        '    """Extra tool."""\n    return ""\n'
+    )
+    monkeypatch.chdir(tmp_path)
+    tools = make_tools([tmp_path], tmp_path)
+
+    agent = review.build_agent("global.example-model", "us-east-1", "sk-X", tools)
+
+    assert set(agent.tool_names) == {"read_file", "list_directory", "grep"}
+
+
+def test_build_agent_disables_tool_directory(monkeypatch):
+    seen = {}
+
+    def fake_agent(**kwargs):
+        seen.update(kwargs)
+
+    monkeypatch.setattr(review, "Agent", fake_agent)
+
+    review.build_agent("global.example-model", "us-east-1", "sk-X", [])
+
+    assert seen["load_tools_from_directory"] is False
+    assert seen["tools"] == []
+    assert seen["callback_handler"] is None

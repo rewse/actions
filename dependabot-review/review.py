@@ -45,8 +45,15 @@ def build_agent(model_id: str, region: str, api_key: str, tools: list) -> Agent:
         ),
     )
     # A callback handler of None keeps the model output out of the public
-    # workflow log; the default handler prints it to stdout.
-    return Agent(model=model, tools=tools, callback_handler=None)
+    # workflow log; the default handler prints it to stdout. Loading tools
+    # from ./tools/ stays off so that the agent has only the given tools,
+    # whatever the checkout holds.
+    return Agent(
+        model=model,
+        tools=tools,
+        callback_handler=None,
+        load_tools_from_directory=False,
+    )
 
 
 def rate(agent, prompt: str) -> Verdict:
