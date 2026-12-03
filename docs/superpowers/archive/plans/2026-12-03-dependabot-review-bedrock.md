@@ -8,7 +8,7 @@
 
 **Tech Stack:** bash、jq、gh CLI、composite action、Python 3.13、uv、Strands Agents（`strands-agents`、確認時点で 1.68.0）、Pydantic、boto3、pytest、ruff、CloudFormation、cfn-lint
 
-**Spec:** `docs/superpowers/specs/2026-12-03-dependabot-review-bedrock-design.md`
+**Spec:** `docs/superpowers/archive/specs/2026-12-03-dependabot-review-bedrock-design.md`
 
 ## Global Constraints
 
