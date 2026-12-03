@@ -54,7 +54,7 @@ jobs:
 | `app-private-key` | | Private key of the GitHub App that merges the PR |
 | `aws-region` | `us-east-1` | AWS Region of the Bedrock endpoint |
 | `bedrock-api-key` | | Amazon Bedrock API key |
-| `bedrock-model` | `global.anthropic.claude-sonnet-5-5` | Bedrock model ID or inference profile ID to rate the risk with |
+| `bedrock-model` | `global.anthropic.claude-sonnet-5-5` | Bedrock model ID or system-defined inference profile ID, such as a `global.` or `us.` cross-Region profile, to rate the risk with. The IAM policy in `bedrock-user.yaml` does not allow application inference profiles |
 | `dry-run` | `false` | When `true`, rate and comment but never merge; any value other than `true` or `false` fails the run |
 
 | Output | Description |
@@ -64,13 +64,13 @@ jobs:
 
 Workflows started by Dependabot read only Dependabot secrets, so register `DEPENDABOT_APP_CLIENT_ID`, `DEPENDABOT_APP_PRIVATE_KEY`, and `BEDROCK_API_KEY` under Settings → Secrets and variables → Dependabot in each repository. The App needs Contents: Read and write, Pull requests: Read and write, and Metadata: Read-only, and must be installed on the repository.
 
-The Bedrock API key belongs to an IAM user named `dependabot-review` that may only invoke models. Create the user and its key with credentials that can manage IAM in the AWS account:
+The Bedrock API key belongs to an IAM user named `dependabot-review` that may only invoke models. Create the user and its key with credentials that can deploy CloudFormation stacks and manage IAM in the AWS account:
 
 1. Deploy the user: `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review --capabilities CAPABILITY_NAMED_IAM`
 2. Issue the key: `aws iam create-service-specific-credential --user-name dependabot-review --service-name bedrock.amazonaws.com`. Without `--credential-age-days`, the key never expires.
 3. Register the `ServiceApiKeyValue` from the output as the Dependabot secret `BEDROCK_API_KEY`.
 
-Access to the model in `bedrock-model` must also be enabled in the account, in the Region in `aws-region`.
+Access to the model in `bedrock-model` must also be enabled in the account, in the Region in `aws-region`. A cross-Region inference profile such as a `global.` one can serve a request from any of several Regions, which is why the IAM policy in `bedrock-user.yaml` allows every Region, and an Anthropic model may first need a one-time use case submission and AWS Marketplace subscription in the account.
 
 The action rates and merges only when Dependabot opened the PR and started the run, whatever the caller's job condition says. A push by anyone else to a Dependabot PR, or a PR that someone else opened, makes the action skip the model, remove the risk labels, post `Risk: skipped`, and leave the PR for manual review without failing. An empty key in a run that Dependabot started is a misconfiguration and fails the job.
 
