@@ -8,7 +8,7 @@
 
 **Tech Stack:** bash、git、gh CLI、GitHub Actions（Docker コンテナアクション）、Dependabot（`docker` エコシステム）、git-cliff、`actions/create-github-app-token`
 
-**Spec:** `docs/superpowers/specs/2026-10-30-trufflehog-action-design.md`
+**Spec:** `docs/superpowers/archive/specs/2026-10-30-trufflehog-action-design.md`
 
 ## Global Constraints
 
