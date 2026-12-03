@@ -274,7 +274,7 @@ git commit -m "feat(dependabot-review): add the IAM user template for the Bedroc
 - 呼び出し例: `bedrock-api-key: ${{ secrets.BEDROCK_API_KEY }}` にする。
 - 入力の表: Global Constraints の 3 つの入力に差し替え、アルファベット順に並べる。
 - 用意の手順:
-  1. `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review-bedrock --capabilities CAPABILITY_NAMED_IAM`
+  1. `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review --capabilities CAPABILITY_NAMED_IAM`
   2. `aws iam create-service-specific-credential --user-name dependabot-review --service-name bedrock.amazonaws.com`（`--credential-age-days` を付けなければ期限なし）
   3. 出力の `ServiceApiKeyValue` を Dependabot secret `BEDROCK_API_KEY` に登録する。
   あわせて、使うモデルへのアクセスをアカウントで有効にしておく必要があると書く。
