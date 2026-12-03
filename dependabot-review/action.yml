@@ -99,14 +99,15 @@ runs:
 
     # The dependencies are downloaded here, before any step has the Bedrock API
     # key in its environment, and the review runs them from the same
-    # UV_PROJECT_ENVIRONMENT without syncing again. setup-uv runs in the
-    # action's directory so that the uv version comes from the action's files,
-    # not from the PR head checkout in the workspace.
+    # UV_PROJECT_ENVIRONMENT without syncing again. The uv version is pinned
+    # here, and setup-uv runs in the action's directory so that it never reads
+    # a uv setting from the PR head checkout in the workspace.
     - name: Install uv
       if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
       uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
       with:
         enable-cache: false
+        version: "0.13.10"
         working-directory: ${{ github.action_path }}
 
     - name: Install the review dependencies

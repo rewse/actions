@@ -6,6 +6,8 @@ Before pushing, run `uvx pre-commit run --all-files` and `for t in tests/test_*.
 
 Regenerate `dependabot-review/uv.lock` with an empty uv user config, such as `XDG_CONFIG_HOME=$(mktemp -d) uv lock --project dependabot-review`, because uv copies user-level `exclude-newer-package` settings into the lock. The `exclude-newer` setting in `dependabot-review/pyproject.toml` still applies.
 
+Update the uv `version` that the `Install uv` step in `dependabot-review/action.yml` passes to setup-uv by hand, to a release at least 96 hours old, because Dependabot does not bump it.
+
 ## Releases
 
 Pushing a `vX.Y.Z` tag starts `release.yml`, which creates the GitHub Release with notes that git-cliff builds from the Conventional Commits since the previous tag, so a manual release is only `git tag vX.Y.Z && git push origin vX.Y.Z`. The ruleset `Protect release tags` restricts creating, updating, and deleting `v*` tags to the repository admin role and the release-only GitHub App, whose key lives in the `auto-tag` environment. Do not give that App's permissions to any other workflow.
