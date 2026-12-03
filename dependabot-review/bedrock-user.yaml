@@ -1,0 +1,36 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  IAM user that owns the Amazon Bedrock API key the dependabot-review action
+  uses to rate Dependabot pull requests. Issue the key after deployment with
+  aws iam create-service-specific-credential --user-name dependabot-review
+  --service-name bedrock.amazonaws.com.
+
+Resources:
+  User:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: dependabot-review
+      Policies:
+        - PolicyName: bedrock-invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: InvokeModels
+                Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                  - bedrock:InvokeModelWithResponseStream
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/*
+              # Bedrock API keys authenticate only when the principal may call
+              # with a bearer token; the action supports no resource scoping.
+              - Sid: CallWithBearerToken
+                Effect: Allow
+                Action: bedrock:CallWithBearerToken
+                Resource: "*"
+
+Outputs:
+  UserName:
+    Description: Name of the IAM user that owns the Bedrock API key.
+    Value: !Ref User

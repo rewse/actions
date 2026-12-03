@@ -21,3 +21,8 @@ repos:
     hooks:
       - id: ruff-check
       - id: ruff-format
+  - repo: https://github.com/aws-cloudformation/cfn-lint
+    rev: 720c5cc3d59094baee65a6f5648c111524545061  # frozen: v1.61.0
+    hooks:
+      - id: cfn-lint
+        files: ^dependabot-review/bedrock-user\.yaml$
