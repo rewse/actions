@@ -276,7 +276,7 @@ git commit -m "feat(dependabot-review): add the IAM user template for the Bedroc
 - 用意の手順:
   1. `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review --capabilities CAPABILITY_NAMED_IAM`
   2. `aws iam create-service-specific-credential --user-name dependabot-review --service-name bedrock.amazonaws.com`（`--credential-age-days` を付けなければ期限なし）
-  3. 出力の `ServiceApiKeyValue` を Dependabot secret `BEDROCK_API_KEY` に登録する。
+  3. 出力の `ServiceCredentialSecret` を Dependabot secret `BEDROCK_API_KEY` に登録する。
   あわせて、使うモデルへのアクセスをアカウントで有効にしておく必要があると書く。
 - ローテーション: 新しいキーを発行し、secret を更新してから、`aws iam delete-service-specific-credential` で古いキーを消す。
 - v1 からの移行: secret を登録し、caller の入力を書き換え、`KIRO_API_KEY` を消す。

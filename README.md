@@ -68,7 +68,7 @@ The Bedrock API key belongs to an IAM user named `dependabot-review` that may on
 
 1. Deploy the user: `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review --capabilities CAPABILITY_NAMED_IAM`
 2. Issue the key: `aws iam create-service-specific-credential --user-name dependabot-review --service-name bedrock.amazonaws.com`. Without `--credential-age-days`, the key never expires.
-3. Register the `ServiceApiKeyValue` from the output as the Dependabot secret `BEDROCK_API_KEY`.
+3. Register the `ServiceCredentialSecret` from the output as the Dependabot secret `BEDROCK_API_KEY`.
 
 Access to the model in `bedrock-model` must also be enabled in the account, in the Region in `aws-region`. A cross-Region inference profile such as a `global.` one can serve a request from any of several Regions, which is why the IAM policy in `bedrock-user.yaml` allows every Region, and an Anthropic model may first need a one-time use case submission and AWS Marketplace subscription in the account.
 
