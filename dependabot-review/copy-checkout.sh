@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Copies the checkout <src> into the empty directory <dest>, leaving out the
-# top-level .git and .kiro directories, and keeps symlinks as symlinks. Kiro
-# runs in the copy because its search tools search only the working directory,
-# and a .kiro there would add agents, hooks, and MCP servers, including an
-# agent of the same name that replaces the one that limits its reads.
+# top-level .git directory, and keeps symlinks as symlinks. The review runs in
+# the copy so that its file tools, which read only the workspace and the
+# review inputs, cannot read .git.
 #
 # Usage: copy-checkout.sh <src> <dest>
 set -euo pipefail
@@ -13,4 +12,4 @@ if ! [ -d "$2" ] || [ -n "$(ls -A "$2")" ]; then
   exit 1
 fi
 cp -RP "$1/." "$2/"
-rm -rf "$2/.git" "$2/.kiro"
+rm -rf "$2/.git"

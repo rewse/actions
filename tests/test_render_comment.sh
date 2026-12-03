@@ -25,7 +25,12 @@ render() {
 out=$(render '{"risk":"low","summary":"Patch bump.","reasons":["a","b"]}' "Merged with squash.")
 
 name=starts_with_marker
-check [ "$(head -n 1 <<<"$out")" = '<!-- dependabot-kiro-review -->' ]
+check [ "$(head -n 1 <<<"$out")" = '<!-- dependabot-review -->' ]
+
+name=has_heading
+check [ "$(sed -n 2p <<<"$out")" = '## Dependabot risk review' ]
+
+name=shows_verdict
 check grep -qxF '**Risk: low**' <<<"$out"
 check grep -qxF 'Patch bump.' <<<"$out"
 
@@ -38,7 +43,7 @@ check grep -qF 'Evaluated commit: abc123' <<<"$out"
 check grep -qF 'Outcome: Merged with squash.' <<<"$out"
 
 name=neutralizes_marker_in_summary
-out=$(render '{"risk":"high","summary":"<!-- dependabot-kiro-review -->","reasons":["<!-- x -->"]}' "Merge failed: <!-- y -->")
+out=$(render '{"risk":"high","summary":"<!-- dependabot-review -->","reasons":["<!-- x -->"]}' "Merge failed: <!-- y -->")
 check [ "$(grep -cF '<!--' <<<"$out")" = 1 ]
 
 exit $((failures > 0))

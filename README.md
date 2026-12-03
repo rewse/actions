@@ -4,13 +4,13 @@ GitHub Actions shared by the [rewse](https://github.com/rewse) repositories.
 
 ## dependabot-review
 
-Rates the risk of a Dependabot PR with [Kiro CLI](https://kiro.dev/docs/cli/headless) in headless mode and squash-merges the PR when every condition holds:
+Rates the risk of a Dependabot PR with a model on [Amazon Bedrock](https://aws.amazon.com/bedrock/), run as a [Strands Agents](https://strandsagents.com/) agent, and squash-merges the PR when every condition holds:
 
-- Every updated dependency is a patch or minor update, or a Docker image whose tag stays the same and whose digest changes, which the diff must confirm. A major update or an unknown update type anywhere in a grouped PR rates the whole PR high without asking Kiro.
-- Kiro rates the risk low after reading the changelog, the diff, and how the repository uses the dependency.
+- Every updated dependency is a patch or minor update, or a Docker image whose tag stays the same and whose digest changes, which the diff must confirm. A major update or an unknown update type anywhere in a grouped PR rates the whole PR high without asking the model.
+- The model rates the risk low after reading the changelog, the diff, and how the repository uses the dependency.
 - Every check outside the calling workflow passes within 30 minutes.
 
-Each run posts its rating as a new PR comment, which it updates with the merge outcome, so the PR keeps the history of earlier ratings. The action also labels the PR `risk:low`, `risk:medium`, or `risk:high`. Kiro runs on its V3 engine with an agent whose only tools read and search files, and receives no credential besides its API key, because the PR body and diff come from upstream. The agent's permission rules let those tools read only a copy of the checkout without `.git` and `.kiro`, which is Kiro's working directory, and the PR body, diff, and metadata, and Kiro gets a `KIRO_HOME` of its own, so no other agent, hook, or MCP server loads. Kiro's verdict counts only when it carries the random nonce that the run puts in the prompt, so a verdict planted in the PR text does not. The action also discards a verdict whose text holds the API key, even split up or encoded in base64 or hex, or anything shaped like a GitHub token or a PEM block, and caps the length of what it posts. The merge uses a GitHub App token so that the push to the default branch starts its workflows, which a merge with `GITHUB_TOKEN` would not. GitHub credits the PR author as the author of a squash commit, so the merged commit stays attributed to `dependabot[bot]`. The calling repository must allow squash merging. When GitHub refuses the merge because the base branch moved, as it does when several Dependabot PRs in one repository merge at the same moment, the action tries again up to three more times, 15 seconds apart.
+Each run posts its rating as a new PR comment, which it updates with the merge outcome, so the PR keeps the history of earlier ratings. The action also labels the PR `risk:low`, `risk:medium`, or `risk:high`. The PR body and diff come from upstream, so the agent gets three read-only tools, `read_file`, `list_directory`, and `grep`, which run no shell and refuse any path outside a copy of the checkout without `.git` and the PR body, diff, and metadata. The review runs under `env -i` with only `PATH`, `HOME`, the Bedrock API key, the Region, the model ID, and `AWS_EC2_METADATA_DISABLED=true`, so it holds no credential besides the Bedrock API key and cannot fetch the runner's instance credentials. The model returns its verdict as Strands structured output, a tool call with a fixed schema, so text in the PR body or diff that looks like a verdict is never parsed as one. The action then checks the types, caps the length of what it posts, and discards a verdict whose text holds the API key, even split up or encoded in base64 or hex, or anything shaped like a GitHub token or a PEM block. The merge uses a GitHub App token so that the push to the default branch starts its workflows, which a merge with `GITHUB_TOKEN` would not. GitHub credits the PR author as the author of a squash commit, so the merged commit stays attributed to `dependabot[bot]`. The calling repository must allow squash merging. When GitHub refuses the merge because the base branch moved, as it does when several Dependabot PRs in one repository merge at the same moment, the action tries again up to three more times, 15 seconds apart.
 
 ```yaml
 name: Dependabot Review
@@ -45,27 +45,38 @@ jobs:
         with:
           app-client-id: ${{ secrets.DEPENDABOT_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.DEPENDABOT_APP_PRIVATE_KEY }}
-          kiro-api-key: ${{ secrets.KIRO_API_KEY }}
+          bedrock-api-key: ${{ secrets.BEDROCK_API_KEY }}
 ```
 
 | Input | Default | Description |
 |---|---|---|
 | `app-client-id` | | Client ID of the GitHub App that merges the PR |
 | `app-private-key` | | Private key of the GitHub App that merges the PR |
+| `aws-region` | `us-east-1` | AWS Region of the Bedrock endpoint |
+| `bedrock-api-key` | | Amazon Bedrock API key |
+| `bedrock-model` | `global.anthropic.claude-sonnet-5-5` | Bedrock model ID or system-defined inference profile ID, such as a `global.` or `us.` cross-Region profile, to rate the risk with. The IAM policy in `bedrock-user.yaml` does not allow application inference profiles |
 | `dry-run` | `false` | When `true`, rate and comment but never merge; any value other than `true` or `false` fails the run |
-| `kiro-api-key` | | Kiro API key for headless mode |
-| `kiro-model` | | Model for Kiro to use; empty uses the Kiro default |
 
 | Output | Description |
 |---|---|
 | `outcome` | What happened to the PR, as written in the comment |
 | `risk` | The risk rating: `low`, `medium`, or `high`, or `skipped` when someone other than Dependabot started the run |
 
-Workflows started by Dependabot read only Dependabot secrets, so register `DEPENDABOT_APP_CLIENT_ID`, `DEPENDABOT_APP_PRIVATE_KEY`, and `KIRO_API_KEY` under Settings → Secrets and variables → Dependabot in each repository. The App needs Contents: Read and write, Pull requests: Read and write, and Metadata: Read-only, and must be installed on the repository. Kiro API keys require a Kiro Pro, Pro+, or Power subscription.
+Workflows started by Dependabot read only Dependabot secrets, so register `DEPENDABOT_APP_CLIENT_ID`, `DEPENDABOT_APP_PRIVATE_KEY`, and `BEDROCK_API_KEY` under Settings → Secrets and variables → Dependabot in each repository. The App needs Contents: Read and write, Pull requests: Read and write, and Metadata: Read-only, and must be installed on the repository.
 
-The action rates and merges only when Dependabot opened the PR and started the run, whatever the caller's job condition says. A push by anyone else to a Dependabot PR, or a PR that someone else opened, makes the action skip Kiro, remove the risk labels, post `Risk: skipped`, and leave the PR for manual review without failing. An empty key in a run that Dependabot started is a misconfiguration and fails the job.
+The Bedrock API key belongs to an IAM user named `dependabot-review` that may only invoke models. Create the user and its key with credentials that can deploy CloudFormation stacks and manage IAM in the AWS account:
 
-The App private key and the Kiro API key have no expiry. Rotate them when someone who could read them leaves or when a leak is suspected: generate a new App private key and delete the old one in the App settings, issue a new Kiro API key and revoke the old one, then update the Dependabot secrets in every repository.
+1. Deploy the user: `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review --capabilities CAPABILITY_NAMED_IAM`
+2. Issue the key: `aws iam create-service-specific-credential --user-name dependabot-review --service-name bedrock.amazonaws.com`. Without `--credential-age-days`, the key never expires.
+3. Register the `ServiceCredentialSecret` from the output as the Dependabot secret `BEDROCK_API_KEY`.
+
+Access to the model in `bedrock-model` must also be enabled in the account, in the Region in `aws-region`. A cross-Region inference profile such as a `global.` one can serve a request from any of several Regions, which is why the IAM policy in `bedrock-user.yaml` allows every Region, and an Anthropic model may first need a one-time use case submission and AWS Marketplace subscription in the account.
+
+The action rates and merges only when Dependabot opened the PR and started the run, whatever the caller's job condition says. A push by anyone else to a Dependabot PR, or a PR that someone else opened, makes the action skip the model, remove the risk labels, post `Risk: skipped`, and leave the PR for manual review without failing. An empty key in a run that Dependabot started is a misconfiguration and fails the job.
+
+The App private key and the Bedrock API key have no expiry. Rotate them when someone who could read them leaves or when a leak is suspected. For the App, generate a new private key, update the Dependabot secret in every repository, and delete the old key in the App settings. For Bedrock, issue a new key with the command in step 2, update `BEDROCK_API_KEY` in every repository, and then delete the old key with `aws iam delete-service-specific-credential --user-name dependabot-review --service-specific-credential-id <ID>`, taking the ID from `aws iam list-service-specific-credentials --user-name dependabot-review --service-name bedrock.amazonaws.com`.
+
+To move a caller from v1, which used Kiro CLI, to v2, register `BEDROCK_API_KEY` as above, replace the `kiro-api-key` input with `bedrock-api-key` and drop `kiro-model` (use `bedrock-model` to pick a model), and then delete the `KIRO_API_KEY` Dependabot secret.
 
 ## setup-safe-chain
 

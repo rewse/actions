@@ -8,7 +8,7 @@
 
 **Tech Stack:** bash、jq、gh CLI、GitHub Actions composite action、Kiro CLI headless mode、`dependabot/fetch-metadata`、`actions/create-github-app-token`
 
-**Spec:** `docs/superpowers/specs/2026-10-04-dependabot-kiro-review-design.md`
+**Spec:** `docs/superpowers/archive/specs/2026-10-04-dependabot-kiro-review-design.md`
 
 ## Global Constraints
 
