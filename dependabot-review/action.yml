@@ -98,8 +98,8 @@ runs:
         fi
 
     # The dependencies are downloaded here, before any step has the Bedrock API
-    # key in its environment, and the review runs them from the same
-    # UV_PROJECT_ENVIRONMENT without syncing again. The uv version is pinned
+    # key in its environment, and the review runs the python of the same
+    # UV_PROJECT_ENVIRONMENT without running uv again. The uv version is pinned
     # here, and setup-uv runs in the action's directory so that it never reads
     # a uv setting from the PR head checkout in the workspace.
     - name: Install uv
@@ -137,9 +137,9 @@ runs:
     # tools, which read only a copy of the checkout without .git and the prompt
     # inputs. run-review.sh starts review.py with env -i, so it gets no
     # credential other than the Bedrock API key; it keeps only the Bedrock
-    # settings, PATH, HOME, and the uv paths that setup-uv exported. uv runs
-    # the dependencies that the earlier step synced without downloading
-    # anything.
+    # settings, PATH, and HOME. It execs the python of the environment that
+    # the earlier step synced, so nothing is downloaded and the SIGTERM from
+    # timeout reaches python.
     - name: Rate the risk with Bedrock
       if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
       shell: bash
