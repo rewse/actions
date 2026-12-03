@@ -1,5 +1,5 @@
 name: Dependabot Review
-description: Rate the risk of a Dependabot PR with Kiro CLI and squash-merge it when the risk is low and every other check passes.
+description: Rate the risk of a Dependabot PR with a model on Amazon Bedrock and squash-merge it when the risk is low and every other check passes.
 
 inputs:
   app-client-id:
@@ -8,15 +8,18 @@ inputs:
   app-private-key:
     description: Private key of the GitHub App that merges the PR.
     required: true
+  aws-region:
+    description: AWS Region of the Bedrock endpoint.
+    default: us-east-1
+  bedrock-api-key:
+    description: Amazon Bedrock API key.
+    required: true
+  bedrock-model:
+    description: Bedrock model ID or inference profile ID to rate the risk with.
+    default: global.anthropic.claude-sonnet-5-5
   dry-run:
     description: When true, rate and comment but never merge. Any value other than true or false fails the run.
     default: "false"
-  kiro-api-key:
-    description: Kiro API key for headless mode.
-    required: true
-  kiro-model:
-    description: Model for Kiro to use. Empty uses the Kiro default.
-    default: ""
 
 outputs:
   outcome:
@@ -68,9 +71,9 @@ runs:
     # Runs even when the metadata is missing, which the gate reports as a block.
     # Steps use !cancelled() rather than always(), so a run that concurrency
     # cancels for a newer push does not report on the old commit. The gate and
-    # Kiro read the metadata after digest-updates.sh marks the Docker digest
-    # updates, which fetch-metadata reports as major updates; when the diff
-    # cannot be fetched, they read it as fetch-metadata wrote it.
+    # the model read the metadata after digest-updates.sh marks the Docker
+    # digest updates, which fetch-metadata reports as major updates; when the
+    # diff cannot be fetched, they read it as fetch-metadata wrote it.
     - name: Check update types
       id: gate
       if: ${{ !cancelled() }}
@@ -94,62 +97,58 @@ runs:
           echo "reason=$reason" >> "$GITHUB_OUTPUT"
         fi
 
-    # The official installer is allowed as an exception; see AGENTS.md.
-    - name: Install Kiro CLI
-      if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.kiro-api-key != ''
-      shell: bash
-      run: |
-        curl -fsSL https://cli.kiro.dev/install | bash
+    # The dependencies are downloaded here, before any step has the Bedrock API
+    # key in its environment, and the review runs them from the same
+    # UV_PROJECT_ENVIRONMENT without syncing again.
+    - name: Install uv
+      if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      with:
+        enable-cache: false
 
-    # The nonce ties the verdict to this run's prompt; see build-prompt.sh.
+    - name: Install the review dependencies
+      if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
+      shell: bash
+      env:
+        UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/review-venv
+      run: uv sync --frozen --no-dev --project "$GITHUB_ACTION_PATH"
+
     - name: Build the prompt
-      id: prompt
-      if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.kiro-api-key != ''
+      if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
       shell: bash
       env:
         GH_REPO: ${{ github.repository }}
         GH_TOKEN: ${{ github.token }}
         PR: ${{ github.event.pull_request.number }}
       run: |
-        input=$RUNNER_TEMP/kiro-input
+        input=$RUNNER_TEMP/review-input
         mkdir -p "$input"
         cp "$RUNNER_TEMP/metadata.json" "$input/metadata.json"
         gh pr view "$PR" --json body --jq .body > "$input/body.md"
         gh pr diff "$PR" > "$input/diff.patch"
-        nonce=$(openssl rand -hex 16)
-        echo "nonce=$nonce" >> "$GITHUB_OUTPUT"
-        VERDICT_NONCE=$nonce "$GITHUB_ACTION_PATH/build-prompt.sh" "$input/metadata.json" \
+        "$GITHUB_ACTION_PATH/build-prompt.sh" "$input/metadata.json" \
           "$input/body.md" "$input/diff.patch" > "$RUNNER_TEMP/prompt.md"
 
-    # The PR body and diff are untrusted, so Kiro runs an agent whose only
-    # tools read files, which it may do only in a copy of the checkout and in
-    # the prompt inputs, and gets no credential other than its own API key.
-    # The agent's permissions rules apply only on the V3 engine, and the empty
-    # --trust-tools leaves them as the only grant. KIRO_HOME and the copy that
-    # Kiro runs in are new directories from mktemp, so neither ~/.kiro nor a
-    # .kiro in the checkout adds agents, hooks, or MCP servers. The prompt goes
-    # in on stdin, since it can exceed the 128 KiB limit on a single argument.
-    - name: Rate the risk with Kiro
-      if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.kiro-api-key != ''
+    # The PR body and diff are untrusted, so the model gets only read-only file
+    # tools, which read only a copy of the checkout without .git and the prompt
+    # inputs. run-review.sh starts review.py with env -i, so it gets no
+    # credential other than the Bedrock API key, and uv runs the dependencies
+    # that the earlier step synced without downloading anything.
+    - name: Rate the risk with Bedrock
+      if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
       shell: bash
       env:
-        KIRO_API_KEY: ${{ inputs.kiro-api-key }}
-        KIRO_MODEL: ${{ inputs.kiro-model }}
+        AWS_BEARER_TOKEN_BEDROCK: ${{ inputs.bedrock-api-key }}
+        AWS_REGION: ${{ inputs.aws-region }}
+        BEDROCK_MODEL: ${{ inputs.bedrock-model }}
+        UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/review-venv
       run: |
-        KIRO_HOME=$(mktemp -d "$RUNNER_TEMP/kiro-home.XXXXXX")
-        export KIRO_HOME
-        workspace=$(mktemp -d "$RUNNER_TEMP/kiro-workspace.XXXXXX")
+        workspace=$(mktemp -d "$RUNNER_TEMP/review-workspace.XXXXXX")
         "$GITHUB_ACTION_PATH/copy-checkout.sh" "$GITHUB_WORKSPACE" "$workspace"
-        mkdir "$KIRO_HOME/agents"
-        "$GITHUB_ACTION_PATH/render-kiro-agent.sh" "$workspace" "$RUNNER_TEMP/kiro-input" \
-          > "$KIRO_HOME/agents/dependabot-review.json"
-        args=(chat --v3 --no-interactive --agent dependabot-review --trust-tools=)
-        if [ -n "$KIRO_MODEL" ]; then
-          args+=(--model "$KIRO_MODEL")
-        fi
-        if ! (cd "$workspace" && timeout 600 "$HOME/.local/bin/kiro-cli" "${args[@]}") < "$RUNNER_TEMP/prompt.md" > "$RUNNER_TEMP/kiro.out"; then
-          echo "::warning::Kiro CLI failed or timed out"
-          rm -f "$RUNNER_TEMP/kiro.out"
+        if ! timeout 600 "$GITHUB_ACTION_PATH/run-review.sh" "$workspace" "$RUNNER_TEMP/review-input" \
+          "$RUNNER_TEMP/prompt.md" "$RUNNER_TEMP/verdict-raw.json"; then
+          echo "::warning::The risk review failed or timed out"
+          rm -f "$RUNNER_TEMP/verdict-raw.json"
         fi
 
     # Anything short of a valid verdict counts as high risk, except a run that
@@ -157,7 +156,7 @@ runs:
     # open, which is left unrated for manual review rather than failed as high.
     # Invalid inputs leave the risk empty, which skips the label, comment,
     # and merge steps. A verdict discarded for what its text holds gets its
-    # own error and summary, apart from a run where Kiro gave no verdict.
+    # own error and summary, apart from a run where the model gave no verdict.
     - name: Decide the risk
       id: verdict
       if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
@@ -167,39 +166,38 @@ runs:
         DEPENDABOT: ${{ steps.author.outputs.dependabot }}
         # A verdict that holds the API key in any form that parse-verdict.sh
         # checks is discarded rather than posted.
-        FORBIDDEN_TEXT: ${{ inputs.kiro-api-key }}
+        FORBIDDEN_TEXT: ${{ inputs.bedrock-api-key }}
         GATE: ${{ steps.gate.outputs.gate }}
         GATE_REASON: ${{ steps.gate.outputs.reason }}
-        KEY_SET: ${{ inputs.kiro-api-key != '' }}
+        KEY_SET: ${{ inputs.bedrock-api-key != '' }}
         PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-        VERDICT_NONCE: ${{ steps.prompt.outputs.nonce }}
       run: |
         out=$RUNNER_TEMP/verdict.json
         evaluated=true
         if [ "$DEPENDABOT" != true ]; then
           jq -n --arg actor "$ACTOR" --arg author "$PR_AUTHOR" \
-            '{risk: "skipped", summary: "Kiro did not rate this PR: \($actor) started this run on a PR opened by \($author), and only runs that Dependabot starts on its own PRs are rated.", reasons: []}' > "$out"
+            '{risk: "skipped", summary: "The model did not rate this PR: \($actor) started this run on a PR opened by \($author), and only runs that Dependabot starts on its own PRs are rated.", reasons: []}' > "$out"
         elif [ "$GATE" != pass ]; then
           jq -n --arg summary "${GATE_REASON:-Could not read Dependabot metadata}" \
             '{risk: "high", summary: $summary, reasons: []}' > "$out"
         elif [ "$KEY_SET" != true ]; then
-          echo "::error::The kiro-api-key input is empty; register KIRO_API_KEY as a Dependabot secret"
+          echo "::error::The bedrock-api-key input is empty; register BEDROCK_API_KEY as a Dependabot secret"
           evaluated=false
-          jq -n '{risk: "high", summary: "Kiro could not evaluate this PR: no API key.", reasons: []}' > "$out"
+          jq -n '{risk: "high", summary: "The model could not evaluate this PR: no Bedrock API key.", reasons: []}' > "$out"
         else
           status=1
-          if [ -f "$RUNNER_TEMP/kiro.out" ]; then
+          if [ -f "$RUNNER_TEMP/verdict-raw.json" ]; then
             status=0
-            "$GITHUB_ACTION_PATH/parse-verdict.sh" < "$RUNNER_TEMP/kiro.out" > "$out" || status=$?
+            "$GITHUB_ACTION_PATH/parse-verdict.sh" < "$RUNNER_TEMP/verdict-raw.json" > "$out" || status=$?
           fi
           if [ "$status" -eq 2 ]; then
-            echo "::error::Discarded Kiro's verdict because its text looked like it held the Kiro API key or another credential"
+            echo "::error::Discarded the model's verdict because its text looked like it held the Bedrock API key or another credential"
             evaluated=false
-            jq -n --arg summary "Kiro's verdict was discarded because it contained text that looked like a credential." \
+            jq -n --arg summary "The model's verdict was discarded because it contained text that looked like a credential." \
               '{risk: "high", summary: $summary, reasons: []}' > "$out"
           elif [ "$status" -ne 0 ]; then
             evaluated=false
-            jq -n '{risk: "high", summary: "Kiro could not evaluate this PR.", reasons: []}' > "$out"
+            jq -n '{risk: "high", summary: "The model could not evaluate this PR.", reasons: []}' > "$out"
           fi
         fi
         cat "$out"
@@ -330,7 +328,7 @@ runs:
         MERGED: ${{ steps.merge.outputs.merged }}
       run: |
         if [ "$EVALUATED" = false ]; then
-          echo "::error::Kiro could not evaluate this PR"
+          echo "::error::The model could not evaluate this PR"
           exit 1
         fi
         if [ "$MERGED" = false ]; then

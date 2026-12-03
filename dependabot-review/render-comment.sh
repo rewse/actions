@@ -9,8 +9,8 @@ set -euo pipefail
 jq -r --arg sha "$2" --arg outcome "$3" '
   def safe: gsub("<!--"; "&lt;!--");
   [
-    "<!-- dependabot-kiro-review -->",
-    "## Kiro risk review",
+    "<!-- dependabot-review -->",
+    "## Dependabot risk review",
     "",
     "**Risk: \(.risk)**",
     "",

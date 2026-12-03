@@ -33,7 +33,9 @@ jobs:
 
       - run: tests/test_build_prompt.sh
 
-      - run: tests/test_kiro_agent.sh
+      - run: tests/test_copy_checkout.sh
+
+      - run: tests/test_run_review.sh
 
       - run: tests/test_check_status.sh
 
