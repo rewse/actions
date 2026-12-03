@@ -245,7 +245,7 @@ git commit -m "feat(dependabot-review)!: rate the risk with Bedrock instead of K
 - Modify: `.pre-commit-config.yaml`
 
 **Interfaces:**
-- Produces: CloudFormation テンプレート。リソースは `AWS::IAM::User`（`UserName: dependabot-review-bedrock`）とインラインポリシー 1 つ。`bedrock:InvokeModel` と `bedrock:InvokeModelWithResponseStream` の対象は、`arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*` と `arn:${AWS::Partition}:bedrock:*::foundation-model/*`。`bedrock:CallWithBearerToken` の対象は `*`。Output は `UserName`。
+- Produces: CloudFormation テンプレート。リソースは `AWS::IAM::User`（`UserName: dependabot-review`）とインラインポリシー 1 つ。`bedrock:InvokeModel` と `bedrock:InvokeModelWithResponseStream` の対象は、`arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*` と `arn:${AWS::Partition}:bedrock:*::foundation-model/*`。`bedrock:CallWithBearerToken` の対象は `*`。Output は `UserName`。
 
 - [ ] **Step 1: テンプレートを書き、cfn-lint のフックを足す**
 
@@ -275,7 +275,7 @@ git commit -m "feat(dependabot-review): add the IAM user template for the Bedroc
 - 入力の表: Global Constraints の 3 つの入力に差し替え、アルファベット順に並べる。
 - 用意の手順:
   1. `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review-bedrock --capabilities CAPABILITY_NAMED_IAM`
-  2. `aws iam create-service-specific-credential --user-name dependabot-review-bedrock --service-name bedrock.amazonaws.com`（`--credential-age-days` を付けなければ期限なし）
+  2. `aws iam create-service-specific-credential --user-name dependabot-review --service-name bedrock.amazonaws.com`（`--credential-age-days` を付けなければ期限なし）
   3. 出力の `ServiceApiKeyValue` を Dependabot secret `BEDROCK_API_KEY` に登録する。
   あわせて、使うモデルへのアクセスをアカウントで有効にしておく必要があると書く。
 - ローテーション: 新しいキーを発行し、secret を更新してから、`aws iam delete-service-specific-credential` で古いキーを消す。
