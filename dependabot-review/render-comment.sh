@@ -19,6 +19,7 @@ jq -r --arg sha "$2" --arg outcome "$3" '
     (.reasons[] | "- \(safe)"),
     "",
     "Evaluated commit: \($sha)",
+    "",
     "Outcome: \($outcome | safe)"
   ] | join("\n")
 ' "$1"

@@ -41,6 +41,8 @@ check grep -qxF -- '- b' <<<"$out"
 name=includes_sha_and_outcome
 check grep -qF 'Evaluated commit: abc123' <<<"$out"
 check grep -qF 'Outcome: Merged with squash.' <<<"$out"
+# A blank line keeps the two lines apart where a single newline renders as a space.
+check grep -qzF $'Evaluated commit: abc123\n\nOutcome: ' <<<"$out"
 
 name=neutralizes_marker_in_summary
 out=$(render '{"risk":"high","summary":"<!-- dependabot-review -->","reasons":["<!-- x -->"]}' "Merge failed: <!-- y -->")
