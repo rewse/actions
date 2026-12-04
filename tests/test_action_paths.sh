@@ -7,16 +7,22 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 failures=0
 
+# reachable <path>: succeeds if a script exists and is executable, or if any
+# other path exists.
+reachable() {
+  case $1 in
+    *.sh) [ -x "$1" ] ;;
+    *) [ -e "$1" ] ;;
+  esac
+}
+
 for action in $(git ls-files '*/action.yml'); do
   dir=$(dirname "$action")
+  # shellcheck disable=SC2016 # The pattern matches the literal variable names.
   paths=$(grep -oE '(\$GITHUB_ACTION_PATH|\$\{\{ *github\.action_path *\}\})/[A-Za-z0-9._/-]+' "$action" |
     sed -E 's|^[^/]*/||' | sort -u)
   for path in $paths; do
-    case $path in
-      *.sh) test_flag=-x ;;
-      *) test_flag=-e ;;
-    esac
-    if [ "$test_flag" "$dir/$path" ]; then
+    if reachable "$dir/$path"; then
       echo "ok   $dir: $path"
     else
       echo "FAIL $dir: $path missing"
