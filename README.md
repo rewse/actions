@@ -66,7 +66,7 @@ Workflows started by Dependabot read only Dependabot secrets, so register `DEPEN
 
 The Bedrock API key belongs to an IAM user named `dependabot-review` that may only invoke models. Create the user and its key with credentials that can deploy CloudFormation stacks and manage IAM in the AWS account:
 
-1. Deploy the user: `aws cloudformation deploy --template-file dependabot-review/bedrock-user.yaml --stack-name dependabot-review --capabilities CAPABILITY_NAMED_IAM`
+1. Deploy the user: `aws cloudformation deploy --template-file dependabot-review/infra/bedrock-user.yaml --stack-name dependabot-review --capabilities CAPABILITY_NAMED_IAM`
 2. Issue the key: `aws iam create-service-specific-credential --user-name dependabot-review --service-name bedrock.amazonaws.com`. Without `--credential-age-days`, the key never expires.
 3. Register the `ServiceCredentialSecret` from the output as the Dependabot secret `BEDROCK_API_KEY`.
 

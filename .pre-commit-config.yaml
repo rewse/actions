@@ -25,4 +25,4 @@ repos:
     rev: 720c5cc3d59094baee65a6f5648c111524545061  # frozen: v1.61.0
     hooks:
       - id: cfn-lint
-        files: ^dependabot-review/bedrock-user\.yaml$
+        files: ^dependabot-review/infra/bedrock-user\.yaml$
