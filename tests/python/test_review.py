@@ -1,4 +1,4 @@
-"""Tests for the review agent entry point in dependabot-review/review.py."""
+"""Tests for the review agent entry point in dependabot-review/agent/review.py."""
 
 import json
 import logging

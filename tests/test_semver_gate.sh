@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/semver-gate.sh against fixed Dependabot metadata.
+# Tests dependabot-review/scripts/semver-gate.sh against fixed Dependabot
+# metadata.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=dependabot-review/semver-gate.sh
+script=dependabot-review/scripts/semver-gate.sh
 failures=0
 
 dep() {

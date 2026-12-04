@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/parse-verdict.sh against fixed verdict files.
+# Tests dependabot-review/scripts/parse-verdict.sh against fixed verdict files.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=dependabot-review/parse-verdict.sh
+script=dependabot-review/scripts/parse-verdict.sh
 failures=0
 
 # expect <name> <expected stdout or FAIL> <verdict file>; KEY overrides the

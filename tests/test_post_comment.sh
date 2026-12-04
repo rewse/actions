@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/post-comment.sh with a fake gh that records its
-# arguments.
+# Tests dependabot-review/scripts/post-comment.sh with a fake gh that records
+# its arguments.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=$PWD/dependabot-review/post-comment.sh
+script=$PWD/dependabot-review/scripts/post-comment.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0

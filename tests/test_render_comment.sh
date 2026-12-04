@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/render-comment.sh against fixed verdicts.
+# Tests dependabot-review/scripts/render-comment.sh against fixed verdicts.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=dependabot-review/render-comment.sh
+script=dependabot-review/scripts/render-comment.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0

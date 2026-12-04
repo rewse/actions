@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/check-status.sh against fixed gh pr checks output.
+# Tests dependabot-review/scripts/check-status.sh against fixed gh pr checks
+# output.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=dependabot-review/check-status.sh
+script=dependabot-review/scripts/check-status.sh
 failures=0
 
 c() {

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/wait-checks.sh with a fake gh that replays responses.
+# Tests dependabot-review/scripts/wait-checks.sh with a fake gh that replays
+# responses.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=$PWD/dependabot-review/wait-checks.sh
+script=$PWD/dependabot-review/scripts/wait-checks.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/copy-checkout.sh.
+# Tests dependabot-review/scripts/copy-checkout.sh.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-copy=$PWD/dependabot-review/copy-checkout.sh
+copy=$PWD/dependabot-review/scripts/copy-checkout.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0

@@ -1,4 +1,4 @@
-"""Tests for the read-only file tools in dependabot-review/review_tools.py."""
+"""Tests for the read-only file tools in dependabot-review/agent/review_tools.py."""
 
 import pytest
 from review_tools import (
