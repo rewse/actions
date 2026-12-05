@@ -4,7 +4,7 @@
 
 Before pushing, run `uvx pre-commit run --all-files` and `for t in tests/test_*.sh; do "$t" || exit 1; done`, and commit any files the hooks reformat. Stage new files first, because `--all-files` skips untracked files. CI runs the same hooks, and `core.hooksPath` points at git-defender, so `pre-commit install` cannot run them at commit time. Add each new test script as its own `run:` step in `.github/workflows/test.yml`, because CI lists the scripts one by one.
 
-Regenerate `dependabot-review/uv.lock` with an empty uv user config, such as `XDG_CONFIG_HOME=$(mktemp -d) uv lock --project dependabot-review`, because uv copies user-level `exclude-newer-package` settings into the lock. The `exclude-newer` setting in `dependabot-review/pyproject.toml` still applies.
+Regenerate `dependabot-review/agent/uv.lock` with an empty uv user config, such as `XDG_CONFIG_HOME=$(mktemp -d) uv lock --project dependabot-review/agent`, because uv copies user-level `exclude-newer-package` settings into the lock. The `exclude-newer` setting in `dependabot-review/agent/pyproject.toml` still applies.
 
 Update the uv `version` that the `Install uv` step in `dependabot-review/action.yml` passes to setup-uv by hand, to a release at least 96 hours old, because Dependabot does not bump it.
 

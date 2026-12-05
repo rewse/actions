@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/build-prompt.sh against fixed PR inputs.
+# Tests dependabot-review/scripts/build-prompt.sh against fixed PR inputs.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=dependabot-review/build-prompt.sh
+script=dependabot-review/scripts/build-prompt.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0

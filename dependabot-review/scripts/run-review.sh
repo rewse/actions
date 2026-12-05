@@ -17,7 +17,7 @@ for var in AWS_BEARER_TOKEN_BEDROCK AWS_REGION BEDROCK_MODEL UV_PROJECT_ENVIRONM
   fi
 done
 
-dir=$(cd "$(dirname "$0")" && pwd)
+agent=$(cd "$(dirname "$0")/../agent" && pwd)
 cd "$1"
 exec env -i \
   AWS_BEARER_TOKEN_BEDROCK="$AWS_BEARER_TOKEN_BEDROCK" \
@@ -26,5 +26,5 @@ exec env -i \
   BEDROCK_MODEL="$BEDROCK_MODEL" \
   HOME="$HOME" \
   PATH="$PATH" \
-  "$UV_PROJECT_ENVIRONMENT/bin/python" "$dir/review.py" \
+  "$UV_PROJECT_ENVIRONMENT/bin/python" "$agent/review.py" \
   --workspace "$1" --input "$2" --prompt "$3" --output "$4"

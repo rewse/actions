@@ -35,7 +35,7 @@ updates:
       docker:
         patterns: ["*"]
   - package-ecosystem: uv
-    directory: /dependabot-review
+    directory: /dependabot-review/agent
     schedule:
       interval: weekly
     cooldown:

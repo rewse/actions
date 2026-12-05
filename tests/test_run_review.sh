@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/run-review.sh with a fake venv python that prints
-# what it got.
+# Tests dependabot-review/scripts/run-review.sh with a fake venv python that
+# prints what it got.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=$PWD/dependabot-review/run-review.sh
+script=$PWD/dependabot-review/scripts/run-review.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0
@@ -71,7 +71,7 @@ name=runs_in_workspace
 check grep -qxF -- "pwd=$workspace" <<<"$out"
 
 name=runs_review_py
-want="$PWD/dependabot-review/review.py --workspace $workspace --input $input --prompt $fixtures/prompt.md --output $fixtures/out.json"
+want="$PWD/dependabot-review/agent/review.py --workspace $workspace --input $input --prompt $fixtures/prompt.md --output $fixtures/out.json"
 check [ "$(tr '\n' ' ' <<<"$args")" = "$want " ]
 
 for var in AWS_BEARER_TOKEN_BEDROCK AWS_REGION BEDROCK_MODEL UV_PROJECT_ENVIRONMENT; do

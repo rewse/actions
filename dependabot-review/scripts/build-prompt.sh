@@ -20,7 +20,7 @@ escape() {
 body_bytes=$(wc -c < "$2" | tr -d ' ')
 diff_bytes=$(wc -c < "$3" | tr -d ' ')
 
-cat "$dir/prompt.md"
+cat "$dir/../agent/prompt.md"
 printf '\n<dependabot-metadata>\n'
 escape "$1"
 printf '\n</dependabot-metadata>\n\n<untrusted-pr-body>\n'
@@ -34,4 +34,4 @@ if [ "$diff_bytes" -gt "$max_diff_bytes" ]; then
   printf '\n[diff truncated: %s of %s bytes shown]' "$max_diff_bytes" "$diff_bytes"
 fi
 printf '\n</untrusted-diff>\n\n'
-cat "$dir/prompt-end.md"
+cat "$dir/../agent/prompt-end.md"

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/digest-updates.sh against fixed Dependabot metadata
-# and PR diffs.
+# Tests dependabot-review/scripts/digest-updates.sh against fixed Dependabot
+# metadata and PR diffs.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=dependabot-review/digest-updates.sh
+script=dependabot-review/scripts/digest-updates.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/check-dry-run.sh against dry-run input values.
+# Tests dependabot-review/scripts/check-dry-run.sh against dry-run input values.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=dependabot-review/check-dry-run.sh
+script=dependabot-review/scripts/check-dry-run.sh
 failures=0
 
 # expect <name> <pass or fail> <dry-run value>

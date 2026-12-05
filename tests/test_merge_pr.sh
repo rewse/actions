@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tests dependabot-review/merge-pr.sh with a fake gh that replays results.
+# Tests dependabot-review/scripts/merge-pr.sh with a fake gh that replays
+# results.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-script=$PWD/dependabot-review/merge-pr.sh
+script=$PWD/dependabot-review/scripts/merge-pr.sh
 fixtures=$(mktemp -d)
 trap 'rm -rf "$fixtures"' EXIT
 failures=0
