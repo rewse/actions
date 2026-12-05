@@ -32,6 +32,7 @@ rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を 
 - `rewse/actions` の `trufflehog-auto-tag.yml` は、前回のタグ以降のコミットがすべて Dependabot によるもので、変更されたパスが許可リストに収まるときに自動でパッチリリースを切る。squash コミットの author は PR の作成者になるので、Pullfrog が Dependabot の PR に CI 修正を push しても、マージ後のコミットは Dependabot のものとして扱われる。許可リストは利用者が実行しないファイルに限られているため、この判定は変えない。
 - Bedrock の API キーは利用者ごとに分け、個別に失効させられるようにする。
 - Pullfrog では、write 権限のない人が始めた実行はシェルが常に `restricted` になり、push もできない。fork からの PR の CI 修正やメンションもこの制限の中で動くので、外部コントリビューター向けの別の対策は設けない。
+- Pullfrog は、失敗したコミットが Dependabot などのボットによるものだと CI 修正を始めない。Dependabot の PR の CI 失敗は自動では直らず、所有者が `@pullfrog fix the failing check` とメンションして頼む。
 - default branch への push とタグの作成は、public リポジトリでは GitHub 側でも止まる。`Protect main` は admin ロール以外に required checks を求め、`release.yml` を持つリポジトリには `Protect release tags` がある。Pullfrog の App はどちらの bypass にも加えない。private リポジトリ 2 個には ruleset がないので、Pullfrog 側の `push: restricted` だけが頼りになる。これは、contents の write 権限を持つ `rewse-dependabot-review` App を今入れている状態と同程度のリスクとして受け入れる（ビルダーの判断）。
 - Pullfrog の料金は、個人アカウントでは private リポジトリを含めて無料である。モデルの利用料は Bedrock の請求として AWS アカウントにかかる。利用料の上限やアラートは設けず、所有者が毎月の請求を見て判断する。
 

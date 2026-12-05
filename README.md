@@ -82,7 +82,7 @@ To move a caller from v1, which used Kiro CLI, to v2, register `BEDROCK_API_KEY`
 
 ## pullfrog
 
-`pullfrog/` is not an action. It holds the settings that [Pullfrog](https://pullfrog.com/) uses in the rewse repositories, where it reviews pull requests, fixes failing CI on them, and labels new issues. In the public repositories it also approves Dependabot PRs and the owner's own PRs, and GitHub auto-merge squash-merges them once the required checks of the `Protect main` ruleset pass.
+`pullfrog/` is not an action. It holds the settings that [Pullfrog](https://pullfrog.com/) uses in the rewse repositories, where it reviews pull requests, fixes failing CI on them, and labels new issues. Pullfrog does not start a CI fix when the failing commit is by a bot, so on a Dependabot PR ask for one with `@pullfrog fix the failing check`. In the public repositories it also approves Dependabot PRs and the owner's own PRs, and GitHub auto-merge squash-merges them once the required checks of the `Protect main` ruleset pass.
 
 - `pullfrog/configure.sh [repo...]` applies the settings with the Pullfrog CLI to every listed repository, or only to the named ones. It sets every value except Review PRs > Include PRs opened by bots, which the CLI cannot set; turn that on in the Pullfrog console for each public repository.
 - `pullfrog/review-instructions.md` and `pullfrog/fix-ci-instructions.md` are the custom instructions for reviews and CI fixes.
