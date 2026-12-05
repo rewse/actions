@@ -8,7 +8,7 @@
 
 **Tech Stack:** Bash、GitHub composite action、uv、pytest、pre-commit
 
-**Spec:** `docs/superpowers/specs/2026-12-05-dependabot-review-layout-design.md`
+**Spec:** `docs/superpowers/archive/specs/2026-12-05-dependabot-review-layout-design.md`
 
 ## Global Constraints
 
