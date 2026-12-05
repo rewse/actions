@@ -75,7 +75,7 @@ rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を 
 | Label issues | オン。`security-findings` だけオフ | 新しい Issue に既存のラベルを付ける |
 | push | `restricted` | PR ブランチへの push だけを許し、default branch への push、ブランチ削除、タグの push を禁じる |
 | 署名付きコミット（`signed-commits`） | オン | Pullfrog が PR ブランチに push するコミットを Verified にする |
-| pre-push フック（`hooks.pre-push`） | リポジトリごとに設定 | push の前に、そのリポジトリの `AGENTS.md` が定める検証（pre-commit の全フックとテスト）を走らせる。失敗するとエージェントに出力が返り、直してから push する |
+| pre-push フック（`hooks.pre-push`） | リポジトリごとに設定 | push の前に、`lint.yml` と同じ pre-commit の全フックと、そのリポジトリの `AGENTS.md` が定めるテストを走らせる。失敗するとエージェントに出力が返り、直してから push する。macOS や Xcode が要るものなど、`ubuntu-latest` で動かないテストは入れない |
 | shell | `restricted` | シークレットをシェルに渡さない |
 | モデル | Amazon Bedrock、`BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-5-5`、`AWS_REGION=us-east-1` | dependabot-review と同じモデルとリージョン |
 
@@ -97,7 +97,11 @@ Fix CI failures の custom instructions には、テストのアサーション�
 
 ### workflow とシークレット
 
-各リポジトリに `.github/workflows/pullfrog.yml` を追加する。public リポジトリ 14 個では、同じコミットで `.github/workflows/dependabot-review.yml` を削除する。private リポジトリ 2 個では `dependabot-review.yml` を残す。`pullfrog.yml` は Pullfrog が要求する形（`pullfrog init` が生成する内容）を github-config スキルの規則に合わせて書き直したものとし、Bedrock の 3 つの値を `env:` で渡す。
+各リポジトリに `.github/workflows/pullfrog.yml` を追加する。public リポジトリ 14 個では、同じコミットで `.github/workflows/dependabot-review.yml` を削除する。private リポジトリ 2 個では `dependabot-review.yml` を残す。`pullfrog.yml` は Pullfrog が要求する形（`pullfrog init` が生成する内容）を github-config スキルの規則に合わせて書き直したものとし、Bedrock の 3 つの値を `env:` で渡す。`ubuntu-latest` には uv が入っていないので、pre-push フックのために、Pullfrog のステップの前で `astral-sh/setup-uv` を実行する。
+
+`gnucash-quick-expense` のテストは PostgreSQL 16 を必要とする。このリポジトリの `pullfrog.yml` にだけ、`test.yml` と同じ `postgres:16` の service（digest とヘルスチェックも同じ）を足し、`env:` で `GQE_TEST_DATABASE_URL=postgresql://postgres:test@127.0.0.1:5432/postgres` を渡す。Pullfrog のシェルは許可リストにない環境変数を通さないので、`env-allowlist` に `GQE_TEST_DATABASE_URL` を加える。値は使い捨てのテスト用 DB の接続先であり、シェルに見えてよい。Docker を `hooks.setup` から起動する方法は、Pullfrog のサンドボックスで Docker が使えるかが確かめられていないので採らない。
+
+Include PRs opened by bots は `pullfrog` CLI にキーがないので、console で設定する。ほかの設定は CLI で流す。
 
 Bedrock の API キーは Pullfrog 専用に分ける。`bedrock:InvokeModel`、`bedrock:InvokeModelWithResponseStream`、`bedrock:CallWithBearerToken` だけを許す IAM ユーザー `pullfrog` を CloudFormation で作る。テンプレートは `rewse/actions` のルート直下の `infra/pullfrog-bedrock-user.yaml` に置き、`dependabot-review/infra/bedrock-user.yaml` と同じ形で書く。action のディレクトリの外に置くのは、action の一部と取り違えないためである。発行したキーは各リポジトリの Actions secret `AWS_BEARER_TOKEN_BEDROCK` に登録する。キーは Pullfrog の secret store には置かない。キーに有効期限は付けず、dependabot-review のキーと同じく、漏洩が疑われたときに発行し直して 16 リポジトリの secret を更新する（ビルダーの判断）。
 
