@@ -8,8 +8,9 @@ rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を 
 
 - ゴール: `dependabot-review.yml` を持つ 16 リポジトリすべてで、Pullfrog が PR をレビューし、承認した PR は required checks が通ったあと自動で squash マージされる。対象は Dependabot の PR と所有者自身の PR である。
 - ゴール: 同じ 16 リポジトリで、Pullfrog が PR の CI 失敗を直して PR ブランチに push する。
+- ゴール: `security-findings` を除く 15 リポジトリで、Pullfrog が新しい Issue に既存のラベルを付ける。
 - ゴール: 各リポジトリの workflow ファイルを戻し、設定を切り替えれば dependabot-review に戻せる状態を保つ。
-- 非ゴール: Issue の自動処理（重複確認、実装計画、ラベル付け）。特に `security-findings` は Issue を自動で起票する運用なので、Pullfrog に Issue を触らせない。
+- 非ゴール: ラベル付け以外の Issue の自動処理（調査と返信、重複の確認、実装計画、実装）。`security-findings` は Issue を自動で起票する運用なので、ラベル付けも含めて Pullfrog に Issue を触らせない。
 - 非ゴール: `rewse/actions` からの `dependabot-review` の削除。コード、テスト、README、リリースタグは残す。
 - アンチゴール: 外部コントリビューターの PR が人の確認なしでマージされること。
 - アンチゴール: Pullfrog が default branch に直接 push したり、タグを作ったりできること。
@@ -68,7 +69,8 @@ rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を 
 | Fix CI failures（Pullfrog の PR、それ以外の PR） | 両方オン | CI 修正を任せる |
 | Address reviews | オン | Pullfrog が開いた PR へのレビューに対応させる |
 | Mentions | オン、非コラボレーターからのメンションはオフ | 所有者が `@pullfrog` で頼めるようにする |
-| Enrich issues、Label issues | オフ | Issue は非ゴール |
+| Enrich issues | オフ（`issue.mode` を `none`） | 調査と返信は非ゴール |
+| Label issues | オン。`security-findings` だけオフ | 新しい Issue に既存のラベルを付ける |
 | push | `restricted` | PR ブランチへの push だけを許し、default branch への push、ブランチ削除、タグの push を禁じる |
 | shell | `restricted` | シークレットをシェルに渡さない |
 | モデル | Amazon Bedrock、`BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-5-5`、`AWS_REGION=us-east-1` | dependabot-review と同じモデルとリージョン |
