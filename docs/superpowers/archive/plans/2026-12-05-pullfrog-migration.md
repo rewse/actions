@@ -8,7 +8,7 @@
 
 **Tech Stack:** GitHub Actions、Pullfrog（`pullfrog/pullfrog` action と `pullfrog` CLI）、AWS CloudFormation、Amazon Bedrock、bash、gh CLI、1Password CLI。
 
-**Spec:** `docs/superpowers/specs/2026-12-05-pullfrog-migration-design.md`
+**Spec:** `docs/superpowers/archive/specs/2026-12-05-pullfrog-migration-design.md`
 
 ## Global Constraints
 
