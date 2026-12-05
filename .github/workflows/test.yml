@@ -59,6 +59,8 @@ jobs:
 
       - run: tests/test_review_py.sh
 
+      - run: tests/test_pullfrog_configure.sh
+
   setup-safe-chain:
     name: Setup Safe Chain
     runs-on: ubuntu-latest

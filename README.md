@@ -4,6 +4,8 @@ GitHub Actions shared by the [rewse](https://github.com/rewse) repositories.
 
 ## dependabot-review
 
+The rewse repositories use this action only in the private ones, whose Dependabot PRs Pullfrog cannot merge because GitHub Free gives private repositories no rulesets. The public repositories moved to [Pullfrog](#pullfrog). To move a public repository back, revert the commit that deleted its `.github/workflows/dependabot-review.yml`, which still finds the Dependabot secrets and the App installation. Then move the repository from the `public` to the `private` list in `pullfrog/configure.sh` and run `pullfrog/configure.sh <repo>`, which turns off Pullfrog's auto-merge for it and keeps it off on later runs, and turn off Review PRs > Include PRs opened by bots in the Pullfrog console, so the two do not both judge its Dependabot PRs.
+
 Rates the risk of a Dependabot PR with a model on [Amazon Bedrock](https://aws.amazon.com/bedrock/), run as a [Strands Agents](https://strandsagents.com/) agent, and squash-merges the PR when every condition holds:
 
 - Every updated dependency is a patch or minor update, or a Docker image whose tag stays the same and whose digest changes, which the diff must confirm. A major update or an unknown update type anywhere in a grouped PR rates the whole PR high without asking the model.
@@ -77,6 +79,17 @@ The action rates and merges only when Dependabot opened the PR and started the r
 The App private key and the Bedrock API key have no expiry. Rotate them when someone who could read them leaves or when a leak is suspected. For the App, generate a new private key, update the Dependabot secret in every repository, and delete the old key in the App settings. For Bedrock, issue a new key with the command in step 2, update `BEDROCK_API_KEY` in every repository, and then delete the old key with `aws iam delete-service-specific-credential --user-name dependabot-review --service-specific-credential-id <ID>`, taking the ID from `aws iam list-service-specific-credentials --user-name dependabot-review --service-name bedrock.amazonaws.com`.
 
 To move a caller from v1, which used Kiro CLI, to v2, register `BEDROCK_API_KEY` as above, replace the `kiro-api-key` input with `bedrock-api-key` and drop `kiro-model` (use `bedrock-model` to pick a model), and then delete the `KIRO_API_KEY` Dependabot secret.
+
+## pullfrog
+
+`pullfrog/` is not an action. It holds the settings that [Pullfrog](https://pullfrog.com/) uses in the rewse repositories, where it reviews pull requests, fixes failing CI on them, and labels new issues. Pullfrog does not start a CI fix when the failing commit is by a bot, so on a Dependabot PR ask for one with `@pullfrog fix the failing check`. In the public repositories it also approves Dependabot PRs and the owner's own PRs, and GitHub auto-merge squash-merges them once the required checks of the `Protect main` ruleset pass.
+
+- `pullfrog/configure.sh [repo...]` applies the settings with the Pullfrog CLI to every listed repository, or only to the named ones. It sets every value except Review PRs > Include PRs opened by bots, which the CLI cannot set; turn that on in the Pullfrog console for each public repository.
+- `pullfrog/review-instructions.md` and `pullfrog/fix-ci-instructions.md` are the custom instructions for reviews and CI fixes.
+- `pullfrog/pre-push/<repo>.sh` is each repository's pre-push hook, which runs the checks in its `AGENTS.md` that work on `ubuntu-latest`.
+- `pullfrog/infra/bedrock-user.yaml` defines the IAM user `pullfrog`, which owns the Amazon Bedrock API key that each repository holds as the Actions secret `AWS_BEARER_TOKEN_BEDROCK`. Deploy it with `aws cloudformation deploy --template-file pullfrog/infra/bedrock-user.yaml --stack-name pullfrog-bedrock-user --capabilities CAPABILITY_NAMED_IAM`, then issue the key with `aws iam create-service-specific-credential --user-name pullfrog --service-name bedrock.amazonaws.com`.
+
+To add a repository, add it to the `public` or `private` list in `configure.sh` and add its pre-push hook. Then push its `.github/workflows/pullfrog.yml` to the default branch, which makes the repository active in Pullfrog, and run `pullfrog/configure.sh <repo>`; the CLI rejects a repository that is not active yet. Until the script runs, Pullfrog uses its defaults, which never approve or merge.
 
 ## setup-safe-chain
 
