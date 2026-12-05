@@ -16,7 +16,7 @@
 - private リポジトリ（2 個）: `security-findings`、`stock-price-fetcher`。`dependabot-review.yml` を残す。
 - `uses:` はすべて commit SHA と `# vX.Y.Z` で固定する。`pullfrog/pullfrog` は `3207e8e5d5908a538e44a1ccf36ef9e14002e400  # v0.1.152`（2026-11-29 公開、96 時間以上前）、`actions/checkout` は `3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1`、`astral-sh/setup-uv` は `1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0`、`rewse/actions/setup-safe-chain` は `50481d31cf947dfb5e1af81cd829c903a33a549e  # v2.0.1`、`actions/setup-node` は `949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0`。
 - workflow のトップレベル `permissions` は `contents: read`。それ以上はジョブで与える。`actions/checkout` には `persist-credentials: false`。ジョブには `name` を付ける。
-- Bedrock: `AWS_REGION=us-east-1`、`BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-5-5`、Actions secret 名 `AWS_BEARER_TOKEN_BEDROCK`。キーは Pullfrog の secret store に置かない。
+- Bedrock: `AWS_REGION=us-east-1`、`BEDROCK_MODEL_ID=global.anthropic.claude-opus-5-5`、Actions secret 名 `AWS_BEARER_TOKEN_BEDROCK`。キーは Pullfrog の secret store に置かない。
 - IAM ユーザー名 `pullfrog`、テンプレート `pullfrog/infra/bedrock-user.yaml`、スタック名 `pullfrog-bedrock-user`。
 - pre-commit の共通コマンド: `UV_EXCLUDE_NEWER='4 days' uvx --with pre-commit-uv==4.3.0 pre-commit@4.6.2 run --all-files`。
 - 外部への書き込み（`git push`、`gh secret set`、`gh api -X PATCH`、`pullfrog config set`）は、所有者の承認を得てから行う。

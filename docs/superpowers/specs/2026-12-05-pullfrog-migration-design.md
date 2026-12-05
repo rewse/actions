@@ -77,7 +77,7 @@ rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を 
 | 署名付きコミット（`signed-commits`） | オン | Pullfrog が PR ブランチに push するコミットを Verified にする |
 | pre-push フック（`hooks.pre-push`） | リポジトリごとに設定 | push の前に、`lint.yml` と同じ pre-commit の全フックと、そのリポジトリの `AGENTS.md` が定めるテストを走らせる。失敗するとエージェントに出力が返り、直してから push する。macOS や Xcode が要るものなど、`ubuntu-latest` で動かないテストは入れない |
 | shell | `restricted` | シークレットをシェルに渡さない |
-| モデル | Amazon Bedrock、`BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-5-5`、`AWS_REGION=us-east-1` | dependabot-review と同じモデルとリージョン |
+| モデル | Amazon Bedrock、`BEDROCK_MODEL_ID=global.anthropic.claude-opus-5-5`、`AWS_REGION=us-east-1` | 所有者が Opus 5.5 を指定した。リージョンは dependabot-review と同じ |
 
 private リポジトリ 2 個では、Dependabot の PR を dependabot-review に任せる（[private リポジトリ](#private-リポジトリ)）。この 2 個では次をリポジトリ単位で変える（ビルダーの判断）。
 
