@@ -42,6 +42,17 @@ has() {
   fi
 }
 
+# lacks <name> <log> <text> checks that no line of <log> holds <text>.
+lacks() {
+  local name=$1 log=$2 text=$3
+  if grep -qF -- "$text" "$log"; then
+    echo "FAIL $name: unexpected call '$(grep -F -- "$text" "$log" | head -1)'"
+    failures=$((failures + 1))
+  else
+    echo "ok   $name"
+  fi
+}
+
 # only <name> <log> <text> <suffix> checks that every line of <log> holding
 # <text> ends with <suffix>.
 only() {
@@ -91,6 +102,20 @@ for repo in "${public[@]}"; do
 done
 for repo in "${private[@]}"; do
   has "${repo}_auto_merge_off" "$log" "config set auto-merge false --repo rewse/$repo --yes"
+  lacks "${repo}_never_auto_merge_on" "$log" "auto-merge true --ack-auto-merge --repo rewse/$repo --yes"
+done
+lacks security_findings_never_label_on "$log" \
+  "config set label.enabled true --repo rewse/security-findings --yes"
+
+# Every hook resolves uvx and ad hoc uv run --with packages under the 4-day
+# cooldown, which Safe Chain enforces and would otherwise fail the hook.
+for hook in pullfrog/pre-push/*.sh; do
+  if grep -nE '^(uvx|uv run --with)' "$hook" > /dev/null; then
+    echo "FAIL $(basename "$hook" .sh)_cooldown: $(grep -nE '^(uvx|uv run --with)' "$hook" | head -1)"
+    failures=$((failures + 1))
+  else
+    echo "ok   $(basename "$hook" .sh)_cooldown"
+  fi
 done
 
 for repo in "${all[@]}"; do

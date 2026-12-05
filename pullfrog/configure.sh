@@ -15,9 +15,11 @@ dir=$(cd "$(dirname "$0")" && pwd)
 read -ra pullfrog <<< "${PULLFROG:-npx -y pullfrog@0.1.152}"
 
 # Dependabot PRs in the public repositories merge through Pullfrog, which
-# needs the required checks of the "Protect main" ruleset. Private
-# repositories cannot have rulesets on GitHub Free, so dependabot-review
-# merges their Dependabot PRs and Pullfrog never auto-merges there.
+# needs the required checks of the "Protect main" ruleset. The repositories
+# in private merge their Dependabot PRs with dependabot-review instead, and
+# Pullfrog never auto-merges there: the private repositories, which cannot
+# have rulesets on GitHub Free, and any public repository moved back to
+# dependabot-review.
 public=(actions ansible-playbooks cloudfront-waf continuum-github dotfiles
   enecoq-data-fetcher gnucash-import-agent gnucash-quick-expense
   mac-power-monitor-mqtt outlook-to-icloud-calendar rewse-blog

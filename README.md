@@ -4,7 +4,7 @@ GitHub Actions shared by the [rewse](https://github.com/rewse) repositories.
 
 ## dependabot-review
 
-The rewse repositories use this action only in the private ones, whose Dependabot PRs Pullfrog cannot merge because GitHub Free gives private repositories no rulesets. The public repositories moved to [Pullfrog](#pullfrog). To move a public repository back, revert the commit that deleted its `.github/workflows/dependabot-review.yml`, which still finds the Dependabot secrets and the App installation, and turn off Pullfrog's approvals and merges with `npx -y pullfrog@0.1.152 config set review.approve false --repo rewse/<repo> --yes` and the same command for `auto-merge`.
+The rewse repositories use this action only in the private ones, whose Dependabot PRs Pullfrog cannot merge because GitHub Free gives private repositories no rulesets. The public repositories moved to [Pullfrog](#pullfrog). To move a public repository back, revert the commit that deleted its `.github/workflows/dependabot-review.yml`, which still finds the Dependabot secrets and the App installation. Then move the repository from the `public` to the `private` list in `pullfrog/configure.sh` and run `pullfrog/configure.sh <repo>`, which turns off Pullfrog's auto-merge for it and keeps it off on later runs, and turn off Review PRs > Include PRs opened by bots in the Pullfrog console, so the two do not both judge its Dependabot PRs.
 
 Rates the risk of a Dependabot PR with a model on [Amazon Bedrock](https://aws.amazon.com/bedrock/), run as a [Strands Agents](https://strandsagents.com/) agent, and squash-merges the PR when every condition holds:
 
@@ -89,7 +89,7 @@ To move a caller from v1, which used Kiro CLI, to v2, register `BEDROCK_API_KEY`
 - `pullfrog/pre-push/<repo>.sh` is each repository's pre-push hook, which runs the checks in its `AGENTS.md` that work on `ubuntu-latest`.
 - `pullfrog/infra/bedrock-user.yaml` defines the IAM user `pullfrog`, which owns the Amazon Bedrock API key that each repository holds as the Actions secret `AWS_BEARER_TOKEN_BEDROCK`. Deploy it with `aws cloudformation deploy --template-file pullfrog/infra/bedrock-user.yaml --stack-name pullfrog-bedrock-user --capabilities CAPABILITY_NAMED_IAM`, then issue the key with `aws iam create-service-specific-credential --user-name pullfrog --service-name bedrock.amazonaws.com`.
 
-To add a repository, add it to the `public` or `private` list in `configure.sh`, add its pre-push hook, run `pullfrog/configure.sh <repo>`, and add its `.github/workflows/pullfrog.yml`.
+To add a repository, add it to the `public` or `private` list in `configure.sh` and add its pre-push hook. Then push its `.github/workflows/pullfrog.yml` to the default branch, which makes the repository active in Pullfrog, and run `pullfrog/configure.sh <repo>`; the CLI rejects a repository that is not active yet. Until the script runs, Pullfrog uses its defaults, which never approve or merge.
 
 ## setup-safe-chain
 

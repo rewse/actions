@@ -117,7 +117,7 @@ public リポジトリ 14 個で **Allow auto-merge** をオンにする。
 - IAM スタック `dependabot-review` と、その Bedrock API キー。
 - 各リポジトリの Dependabot secrets（`DEPENDABOT_APP_CLIENT_ID`、`DEPENDABOT_APP_PRIVATE_KEY`、`BEDROCK_API_KEY`）。
 
-戻すときは、public リポジトリで `dependabot-review.yml` を削除したコミットを revert し、Pullfrog の Auto-merge approved PRs と Allow Pullfrog to approve PRs をオフにする。
+戻すときは、public リポジトリで `dependabot-review.yml` を削除したコミットを revert し、`pullfrog/configure.sh` でそのリポジトリを `public` から `private` の一覧に移して流し直し、console で Include PRs opened by bots をオフにする。一覧を移さずに Auto-merge だけをオフにすると、次に `configure.sh` を全リポジトリに流したときにオンに戻る。
 
 ### ドキュメント
 
