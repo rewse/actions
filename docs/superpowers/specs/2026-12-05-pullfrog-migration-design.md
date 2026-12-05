@@ -99,7 +99,7 @@ Fix CI failures の custom instructions には、テストのアサーション�
 
 各リポジトリに `.github/workflows/pullfrog.yml` を追加する。public リポジトリ 14 個では、同じコミットで `.github/workflows/dependabot-review.yml` を削除する。private リポジトリ 2 個では `dependabot-review.yml` を残す。`pullfrog.yml` は Pullfrog が要求する形（`pullfrog init` が生成する内容）を github-config スキルの規則に合わせて書き直したものとし、Bedrock の 3 つの値を `env:` で渡す。
 
-Bedrock の API キーは Pullfrog 専用に分ける。`bedrock:InvokeModel`、`bedrock:InvokeModelWithResponseStream`、`bedrock:CallWithBearerToken` だけを許す IAM ユーザー `pullfrog` を CloudFormation で作り、そのキーを各リポジトリの Actions secret `AWS_BEARER_TOKEN_BEDROCK` に登録する。キーは Pullfrog の secret store には置かない。キーに有効期限は付けず、dependabot-review のキーと同じく、漏洩が疑われたときに発行し直して 16 リポジトリの secret を更新する（ビルダーの判断）。
+Bedrock の API キーは Pullfrog 専用に分ける。`bedrock:InvokeModel`、`bedrock:InvokeModelWithResponseStream`、`bedrock:CallWithBearerToken` だけを許す IAM ユーザー `pullfrog` を CloudFormation で作る。テンプレートは `rewse/actions` のルート直下の `infra/pullfrog-bedrock-user.yaml` に置き、`dependabot-review/infra/bedrock-user.yaml` と同じ形で書く。action のディレクトリの外に置くのは、action の一部と取り違えないためである。発行したキーは各リポジトリの Actions secret `AWS_BEARER_TOKEN_BEDROCK` に登録する。キーは Pullfrog の secret store には置かない。キーに有効期限は付けず、dependabot-review のキーと同じく、漏洩が疑われたときに発行し直して 16 リポジトリの secret を更新する（ビルダーの判断）。
 
 public リポジトリ 14 個で **Allow auto-merge** をオンにする。
 
@@ -129,5 +129,4 @@ public リポジトリ 14 個で **Allow auto-merge** をオンにする。
 
 - `pullfrog.yml` の具体的な内容（Pullfrog が要求する trigger、`id-token: write` などジョブに必要な権限）。
 - 個人アカウント共通で持てる値とリポジトリ単位で持つ値の振り分け。`pullfrog config keys` と `pullfrog config describe` で確かめる。
-- IAM ユーザー `pullfrog` のテンプレートの置き場所。
 - 16 リポジトリへの変更の配り方（1 コミットずつ直接 push するか、PR にするか）。各リポジトリの `AGENTS.md` の規則に従う。
