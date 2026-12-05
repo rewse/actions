@@ -32,7 +32,7 @@ jobs:
             .pre-commit-config.yaml
 
       - name: Setup Aikido Safe Chain
-        uses: rewse/actions/setup-safe-chain@ca60a8ca0b7b8d26b76e822164f2ad7280080ac7  # v2.0.0
+        uses: rewse/actions/setup-safe-chain@50481d31cf947dfb5e1af81cd829c903a33a549e  # v2.0.1
 
       # uvx runs through the Safe Chain shim, so hook environments are
       # installed through Safe Chain too. pre-commit-uv builds them with uv,
