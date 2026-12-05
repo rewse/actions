@@ -2,12 +2,13 @@
 
 ## 目的
 
-rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を [Pullfrog](https://pullfrog.com/) に任せ、`rewse/actions/dependabot-review` の保守をやめる。今は Dependabot PR のリスク判定と自動マージだけを自前の action が担っていて、人が開いた PR のレビューと CI 修正は手作業になっている。Pullfrog に寄せれば、これらを 1 つの仕組みで扱え、自前のコード（Strands Agents のエージェント、ゲートとマージのシェルスクリプト、テスト）を直し続ける必要がなくなる。
+rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を [Pullfrog](https://pullfrog.com/) に任せ、public リポジトリでの `rewse/actions/dependabot-review` の利用をやめる。今は Dependabot PR のリスク判定と自動マージだけを自前の action が担っていて、人が開いた PR のレビューと CI 修正は手作業になっている。Pullfrog に寄せれば、public リポジトリではこれらを 1 つの仕組みで扱える。private リポジトリは ruleset を作れず Pullfrog の auto-merge が効かないため、Dependabot の PR には dependabot-review を使い続ける。
 
 ## ゴールと非ゴール
 
-- ゴール: `dependabot-review.yml` を持つ 16 リポジトリすべてで、Pullfrog が PR をレビューし、承認した PR は required checks が通ったあと自動で squash マージされる。対象は Dependabot の PR と所有者自身の PR である。
-- ゴール: 同じ 16 リポジトリで、Pullfrog が PR の CI 失敗を直して PR ブランチに push する。
+- ゴール: public リポジトリ 14 個では、Pullfrog が PR をレビューし、承認した PR は required checks が通ったあと自動で squash マージされる。対象は Dependabot の PR と所有者自身の PR である。
+- ゴール: private リポジトリ 2 個では、Dependabot の PR はこれまでどおり dependabot-review が判定して自動マージし、所有者の PR は Pullfrog がレビューする。
+- ゴール: 同じ 16 リポジトリで、Pullfrog がレビューした PR の CI 失敗を直して PR ブランチに push する。
 - ゴール: `security-findings` を除く 15 リポジトリで、Pullfrog が新しい Issue に既存のラベルを付ける。
 - ゴール: 各リポジトリの workflow ファイルを戻し、設定を切り替えれば dependabot-review に戻せる状態を保つ。
 - 非ゴール: ラベル付け以外の Issue の自動処理（調査と返信、重複の確認、実装計画、実装）。`security-findings` は Issue を自動で起票する運用なので、ラベル付けも含めて Pullfrog に Issue を触らせない。
@@ -44,8 +45,9 @@ rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を 
 
 ### private リポジトリ
 
-- A. 手でマージする（採用）。Pullfrog は承認とレビューコメントまで行い、所有者が Merge ボタンを押す。Dependabot はグループ化された週 1 回の更新なので、件数は月に数本にとどまる。
+- A. 手でマージする。Pullfrog は承認とレビューコメントまで行い、所有者が Merge ボタンを押す。
 - B. GitHub Pro にして ruleset を作る。全リポジトリが同じ運用になるが、月 $4 かかる。
+- C. Dependabot の PR は今の dependabot-review に任せ、所有者の PR は A と同じく手でマージする（採用）。dependabot-review は ruleset がなくても、呼び出し元以外のチェックが通るのを待ってマージする。保守をやめる対象は public リポジトリでの利用に限られ、dependabot-review のコード、App、Bedrock キーは引き続き使われる。
 
 ### 切り替え方
 
@@ -72,10 +74,15 @@ rewse の各リポジトリで、PR レビュー全般と CI 失敗の修正を 
 | Enrich issues | オフ（`issue.mode` を `none`） | 調査と返信は非ゴール |
 | Label issues | オン。`security-findings` だけオフ | 新しい Issue に既存のラベルを付ける |
 | push | `restricted` | PR ブランチへの push だけを許し、default branch への push、ブランチ削除、タグの push を禁じる |
+| 署名付きコミット（`signed-commits`） | オン | Pullfrog が PR ブランチに push するコミットを Verified にする |
+| pre-push フック（`hooks.pre-push`） | リポジトリごとに設定 | push の前に、そのリポジトリの `AGENTS.md` が定める検証（pre-commit の全フックとテスト）を走らせる。失敗するとエージェントに出力が返り、直してから push する |
 | shell | `restricted` | シークレットをシェルに渡さない |
 | モデル | Amazon Bedrock、`BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-5-5`、`AWS_REGION=us-east-1` | dependabot-review と同じモデルとリージョン |
 
-private リポジトリ 2 個では、リポジトリ単位で Auto-merge approved PRs をオフにする。オンのままだと、承認するたびに「required check がないのでマージしない」というコメントが付くためである（ビルダーの判断）。
+private リポジトリ 2 個では、Dependabot の PR を dependabot-review に任せる（[private リポジトリ](#private-リポジトリ)）。この 2 個では次をリポジトリ単位で変える（ビルダーの判断）。
+
+- Include PRs opened by bots をオフにする。dependabot-review と Pullfrog が同じ PR を二重に判定して、食い違う結論を出すのを防ぐ。Fix CI failures の「それ以外の PR」は Pullfrog がレビューした PR だけが対象なので、Dependabot の PR に Pullfrog が push することもなくなる。
+- Auto-merge approved PRs をオフにする。required check がないとマージされず、承認するたびに「マージしない」というコメントが付くだけになるためである。所有者の PR は、Pullfrog の承認を見て手でマージする。
 
 Review PRs の custom instructions には、Dependabot の PR について次を書く。dependabot-review の `agent/prompt.md` にある判定基準を移したもので、承認は low に、request changes は medium と high に当たる（ビルダーの判断）。
 
@@ -90,7 +97,7 @@ Fix CI failures の custom instructions には、テストのアサーション�
 
 ### workflow とシークレット
 
-各リポジトリに `.github/workflows/pullfrog.yml` を追加し、同じコミットで `.github/workflows/dependabot-review.yml` を削除する。`pullfrog.yml` は Pullfrog が要求する形（`pullfrog init` が生成する内容）を github-config スキルの規則に合わせて書き直したものとし、Bedrock の 3 つの値を `env:` で渡す。
+各リポジトリに `.github/workflows/pullfrog.yml` を追加する。public リポジトリ 14 個では、同じコミットで `.github/workflows/dependabot-review.yml` を削除する。private リポジトリ 2 個では `dependabot-review.yml` を残す。`pullfrog.yml` は Pullfrog が要求する形（`pullfrog init` が生成する内容）を github-config スキルの規則に合わせて書き直したものとし、Bedrock の 3 つの値を `env:` で渡す。
 
 Bedrock の API キーは Pullfrog 専用に分ける。`bedrock:InvokeModel`、`bedrock:InvokeModelWithResponseStream`、`bedrock:CallWithBearerToken` だけを許す IAM ユーザー `pullfrog` を CloudFormation で作り、そのキーを各リポジトリの Actions secret `AWS_BEARER_TOKEN_BEDROCK` に登録する。キーは Pullfrog の secret store には置かない。キーに有効期限は付けず、dependabot-review のキーと同じく、漏洩が疑われたときに発行し直して 16 リポジトリの secret を更新する（ビルダーの判断）。
 
@@ -105,12 +112,12 @@ public リポジトリ 14 個で **Allow auto-merge** をオンにする。
 - IAM スタック `dependabot-review` と、その Bedrock API キー。
 - 各リポジトリの Dependabot secrets（`DEPENDABOT_APP_CLIENT_ID`、`DEPENDABOT_APP_PRIVATE_KEY`、`BEDROCK_API_KEY`）。
 
-戻すときは、各リポジトリで `dependabot-review.yml` を削除したコミットを revert し、Pullfrog の Auto-merge approved PRs と Allow Pullfrog to approve PRs をオフにする。
+戻すときは、public リポジトリで `dependabot-review.yml` を削除したコミットを revert し、Pullfrog の Auto-merge approved PRs と Allow Pullfrog to approve PRs をオフにする。
 
 ### ドキュメント
 
-- github-config スキル（`~/git/chezmoi` で管理）の「New repository setup」と「Specific workflows」を Pullfrog 前提に書き換える。必須の workflow を `dependabot-review.yml` から `pullfrog.yml` に替え、新しいリポジトリでの手順（Pullfrog App のインストール、`pullfrog config set`、Actions secret の登録、Allow auto-merge）を載せる。dependabot-review に戻す手順への参照も残す。今のスキルが `KIRO_API_KEY` と書いているずれも、この書き換えで解消する。
-- `rewse/actions` の README の dependabot-review の節に、rewse のリポジトリでは使っていないことと、戻すときの手順を書く。
+- github-config スキル（`~/git/chezmoi` で管理）の「New repository setup」と「Specific workflows」を Pullfrog 前提に書き換える。全リポジトリに必須の workflow を `pullfrog.yml` にし、`dependabot-review.yml` と 3 つの Dependabot secrets は private リポジトリだけに求める。新しいリポジトリでの手順（Pullfrog App のインストール、`pullfrog config set`、Actions secret の登録、public リポジトリでの Allow auto-merge）を載せる。public リポジトリを dependabot-review に戻す手順への参照も残す。今のスキルが `KIRO_API_KEY` と書いているずれも、この書き換えで解消する。
+- `rewse/actions` の README の dependabot-review の節に、rewse では private リポジトリだけで使っていることと、public リポジトリを戻すときの手順を書く。
 
 ## 所有者が手で行う作業
 
