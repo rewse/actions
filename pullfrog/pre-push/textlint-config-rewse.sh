@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Pullfrog pre-push hook for rewse/textlint-config-rewse: the checks in AGENTS.md.
+set -euo pipefail
+
+# The lockfile pins the versions, so Safe Chain's age check is skipped as in CI.
+npm ci --safe-chain-skip-minimum-package-age
+# Safe Chain blocks releases younger than 96 hours, so uvx must not pick them.
+UV_EXCLUDE_NEWER='4 days' uvx --with pre-commit-uv==4.3.0 pre-commit@4.6.2 run --all-files
+npm test
