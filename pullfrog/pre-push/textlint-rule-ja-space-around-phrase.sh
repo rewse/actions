@@ -3,6 +3,11 @@
 # checks in AGENTS.md.
 set -euo pipefail
 
+# npm in Pullfrog's shell resolves ahead of the Safe Chain shims that
+# setup-safe-chain puts on PATH, so put the shims back in front.
+test -d "$HOME/.safe-chain/shims"
+export PATH="$HOME/.safe-chain/shims:$PATH"
+
 # The lockfile pins the versions, so Safe Chain's age check is skipped as in CI.
 npm ci --safe-chain-skip-minimum-package-age
 # Safe Chain blocks releases younger than 96 hours, so uvx must not pick them.
