@@ -103,7 +103,7 @@ Fix CI failures の custom instructions には、テストのアサーション�
 
 Include PRs opened by bots は `pullfrog` CLI にキーがないので、console で設定する。ほかの設定は CLI で流す。
 
-Bedrock の API キーは Pullfrog 専用に分ける。`bedrock:InvokeModel`、`bedrock:InvokeModelWithResponseStream`、`bedrock:CallWithBearerToken` だけを許す IAM ユーザー `pullfrog` を CloudFormation で作る。テンプレートは `rewse/actions` のルート直下の `infra/pullfrog-bedrock-user.yaml` に置き、`dependabot-review/infra/bedrock-user.yaml` と同じ形で書く。action のディレクトリの外に置くのは、action の一部と取り違えないためである。発行したキーは各リポジトリの Actions secret `AWS_BEARER_TOKEN_BEDROCK` に登録する。キーは Pullfrog の secret store には置かない。キーに有効期限は付けず、dependabot-review のキーと同じく、漏洩が疑われたときに発行し直して 16 リポジトリの secret を更新する（ビルダーの判断）。
+Bedrock の API キーは Pullfrog 専用に分ける。`bedrock:InvokeModel`、`bedrock:InvokeModelWithResponseStream`、`bedrock:CallWithBearerToken` だけを許す IAM ユーザー `pullfrog` を CloudFormation で作る。テンプレートは `rewse/actions` の `pullfrog/infra/bedrock-user.yaml` に置き、`dependabot-review/infra/bedrock-user.yaml` と同じ形で書く。`pullfrog/` には Pullfrog の設定に関わるファイル（設定スクリプト、custom instructions、pre-push フック）もまとめ、`dependabot-review/` と同じく 1 つの仕組みのファイルを 1 つのディレクトリに収める。`pullfrog/` は `action.yml` を持たない設定のディレクトリであり、README にそう書いて action と取り違えないようにする。発行したキーは各リポジトリの Actions secret `AWS_BEARER_TOKEN_BEDROCK` に登録する。キーは Pullfrog の secret store には置かない。キーに有効期限は付けず、dependabot-review のキーと同じく、漏洩が疑われたときに発行し直して 16 リポジトリの secret を更新する（ビルダーの判断）。
 
 public リポジトリ 14 個で **Allow auto-merge** をオンにする。
 

@@ -17,7 +17,7 @@
 - `uses:` はすべて commit SHA と `# vX.Y.Z` で固定する。`pullfrog/pullfrog` は `3207e8e5d5908a538e44a1ccf36ef9e14002e400  # v0.1.152`（2026-11-29 公開、96 時間以上前）、`actions/checkout` は `3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1`、`astral-sh/setup-uv` は `1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0`、`rewse/actions/setup-safe-chain` は `50481d31cf947dfb5e1af81cd829c903a33a549e  # v2.0.1`、`actions/setup-node` は `949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0`。
 - workflow のトップレベル `permissions` は `contents: read`。それ以上はジョブで与える。`actions/checkout` には `persist-credentials: false`。ジョブには `name` を付ける。
 - Bedrock: `AWS_REGION=us-east-1`、`BEDROCK_MODEL_ID=global.anthropic.claude-sonnet-5-5`、Actions secret 名 `AWS_BEARER_TOKEN_BEDROCK`。キーは Pullfrog の secret store に置かない。
-- IAM ユーザー名 `pullfrog`、テンプレート `infra/pullfrog-bedrock-user.yaml`、スタック名 `pullfrog-bedrock-user`。
+- IAM ユーザー名 `pullfrog`、テンプレート `pullfrog/infra/bedrock-user.yaml`、スタック名 `pullfrog-bedrock-user`。
 - pre-commit の共通コマンド: `UV_EXCLUDE_NEWER='4 days' uvx --with pre-commit-uv==4.3.0 pre-commit@4.6.2 run --all-files`。
 - 外部への書き込み（`git push`、`gh secret set`、`gh api -X PATCH`、`pullfrog config set`）は、所有者の承認を得てから行う。
 - コミットメッセージは Conventional Commits、英語。コードコメントは英語。
@@ -35,19 +35,19 @@
 ### Task 1: Bedrock 用 IAM ユーザーのテンプレート
 
 **Files:**
-- Create: `infra/pullfrog-bedrock-user.yaml`
+- Create: `pullfrog/infra/bedrock-user.yaml`
 
 **Interfaces:**
 - Produces: スタック `pullfrog-bedrock-user`、IAM ユーザー `pullfrog`、Output `UserName`。
 
-- [ ] **Step 1: `infra/pullfrog-bedrock-user.yaml` を書く**
+- [ ] **Step 1: `pullfrog/infra/bedrock-user.yaml` を書く**
 
 `dependabot-review/infra/bedrock-user.yaml` と同じ構成で、`UserName: pullfrog`、ポリシー名 `bedrock-invoke`、Statement `InvokeModels`（`bedrock:InvokeModel`、`bedrock:InvokeModelWithResponseStream`、同じ 2 つの Resource）と `CallWithBearerToken` を持たせる。`Description` には Pullfrog が使うキーであることと、`aws iam create-service-specific-credential --user-name pullfrog --service-name bedrock.amazonaws.com` での発行方法を書く。
 
 - [ ] **Step 2: 検証する**
 
-Run: `git add infra && uvx pre-commit run --all-files && for t in tests/test_*.sh; do "$t" || exit 1; done`
-Expected: AWS CloudFormation Linter を含む全フックが Passed、全テストが成功（`test_action_paths.sh` と `test_dependabot_coverage.sh` が `infra/` を action と見なして失敗したら、そのテストの対象から `infra/` を外す）。
+Run: `git add pullfrog && uvx pre-commit run --all-files && for t in tests/test_*.sh; do "$t" || exit 1; done`
+Expected: AWS CloudFormation Linter を含む全フックが Passed、全テストが成功（`test_action_paths.sh` と `test_dependabot_coverage.sh` は `action.yml` を持つディレクトリだけを見るので、`pullfrog/` は対象にならない）。
 
 - [ ] **Step 3: Commit**
 
@@ -58,15 +58,15 @@ git commit -m "feat: add the IAM user that owns the Pullfrog Bedrock API key"
 ### Task 2: Pullfrog の設定スクリプトと instructions
 
 **Files:**
-- Create: `infra/pullfrog/configure.sh`
-- Create: `infra/pullfrog/review-instructions.md`
-- Create: `infra/pullfrog/fix-ci-instructions.md`
-- Create: `infra/pullfrog/pre-push/<repo>.sh`（16 個）
+- Create: `pullfrog/configure.sh`
+- Create: `pullfrog/review-instructions.md`
+- Create: `pullfrog/fix-ci-instructions.md`
+- Create: `pullfrog/pre-push/<repo>.sh`（16 個）
 - Create: `tests/test_pullfrog_configure.sh`
 - Modify: `.github/workflows/test.yml`（`- run: tests/test_pullfrog_configure.sh` を追加）
 
 **Interfaces:**
-- Produces: `infra/pullfrog/configure.sh [repo...]`。引数なしなら 16 個すべてに、引数があればその repo 名だけに設定を流す。`PULLFROG` 環境変数で CLI のコマンドを差し替えられる（既定は `npx -y pullfrog@<固定バージョン>`）。
+- Produces: `pullfrog/configure.sh [repo...]`。引数なしなら 16 個すべてに、引数があればその repo 名だけに設定を流す。`PULLFROG` 環境変数で CLI のコマンドを差し替えられる（既定は `npx -y pullfrog@<固定バージョン>`）。
 
 - [ ] **Step 1: 失敗するテストを書く**
 
@@ -77,7 +77,7 @@ git commit -m "feat: add the IAM user that owns the Pullfrog Bedrock API key"
 - public 14 個に `auto-merge true`、private 2 個に `auto-merge false` が渡る。
 - `security-findings` に `label.enabled false`、ほかの 15 個に `label.enabled true` が渡る。
 - `gnucash-quick-expense` にだけ `env-allowlist GQE_TEST_DATABASE_URL` が渡る。
-- `prompts.review` と `prompts.fix-ci` が `--file` で instructions のファイルを渡し、`hooks.pre-push` が `--file infra/pullfrog/pre-push/<repo>.sh` を渡す。
+- `prompts.review` と `prompts.fix-ci` が `--file` で instructions のファイルを渡し、`hooks.pre-push` が `--file pullfrog/pre-push/<repo>.sh` を渡す。
 - 引数に `zenn-content` だけを渡すと、`--repo` は `rewse/zenn-content` にしか渡らない。
 - 知らない repo 名を渡すと、何も呼ばずに非 0 で終わる。
 
@@ -115,13 +115,13 @@ Expected: Bedrock を選ぶ `model` の値と、固定する CLI のバージョ
 | textlint-rule-ja-space-around-phrase | 前に `npm ci --safe-chain-skip-minimum-package-age`、後に `npm run build` と `npm test` |
 | zenn-content | 前に `npm ci --safe-chain-skip-minimum-package-age` |
 
-- [ ] **Step 6: `infra/pullfrog/configure.sh` を実装する**
+- [ ] **Step 6: `pullfrog/configure.sh` を実装する**
 
 repo 一覧、public と private の区別、例外（`security-findings`、`gnucash-quick-expense`）をスクリプト冒頭の配列に持ち、Step 1 の値を `"$PULLFROG" config set <key> <value> --repo rewse/<repo>` で流す。ファイルを渡す値は `--file` を使う。Include PRs opened by bots は CLI にキーがないので、実行の最後に、console で public 14 個にオンにするよう標準エラーに出す。
 
 - [ ] **Step 7: テストを通す**
 
-Run: `tests/test_pullfrog_configure.sh && git add infra tests .github && uvx pre-commit run --all-files`
+Run: `tests/test_pullfrog_configure.sh && git add pullfrog tests .github && uvx pre-commit run --all-files`
 Expected: 全項目 ok、全フックが Passed（shellcheck を含む）
 
 - [ ] **Step 8: Commit**
@@ -137,11 +137,11 @@ git commit -m "feat: add the script that applies the rewse Pullfrog settings"
 - Modify: `~/git/chezmoi/dot_agents/skills/github-config/SKILL.md`
 
 **Interfaces:**
-- Consumes: Task 1 のスタック名、Task 2 の `infra/pullfrog/configure.sh`。
+- Consumes: Task 1 のスタック名、Task 2 の `pullfrog/configure.sh`。
 
 - [ ] **Step 1: README を直す**
 
-`## dependabot-review` の節の冒頭に、rewse では private リポジトリだけで使っていること、public リポジトリは Pullfrog に移ったこと、public リポジトリを戻す手順（`dependabot-review.yml` を削除したコミットを revert し、`pullfrog config set review.approve false` と `auto-merge false` を流す）を書く。`## Development` の前に、`infra/` の 2 つ（IAM テンプレートと Pullfrog の設定）を説明する短い節を足す。
+`## dependabot-review` の節の冒頭に、rewse では private リポジトリだけで使っていること、public リポジトリは Pullfrog に移ったこと、public リポジトリを戻す手順（`dependabot-review.yml` を削除したコミットを revert し、`pullfrog config set review.approve false` と `auto-merge false` を流す）を書く。`## Development` の前に `## pullfrog` の節を足し、`pullfrog/` は action ではなく rewse の Pullfrog 設定（IAM テンプレート、`configure.sh`、instructions、pre-push フック）であることと、新しいリポジトリへの適用方法を書く。
 
 - [ ] **Step 2: 検証して commit する**
 
@@ -154,7 +154,7 @@ git add README.md && git commit -m "docs: describe the Pullfrog setup and the wa
 
 - [ ] **Step 3: github-config スキルを直す（`~/git/chezmoi` で `git pull` し、ブランチ `pullfrog-migration` を作ってから）**
 
-「New repository setup」の手順 3 と 4 を、全リポジトリ向けの Pullfrog の手順（Pullfrog App のインストール、`op read` から `gh secret set AWS_BEARER_TOKEN_BEDROCK` への登録、`rewse/actions` の `infra/pullfrog/configure.sh <repo>`、public では console での Include PRs opened by bots と `allow_auto_merge=true`）に替える。private リポジトリだけに、3 つの Dependabot secrets（`DEPENDABOT_APP_CLIENT_ID`、`DEPENDABOT_APP_PRIVATE_KEY`、`BEDROCK_API_KEY`）と `rewse-dependabot-review` App を求める。`KIRO_API_KEY` の記述はなくす。「Specific workflows」では、全リポジトリに `pullfrog.yml` を、private だけに `dependabot-review.yml` を求める。新しい configure 対象 repo は `configure.sh` の配列に足すことも書く。
+「New repository setup」の手順 3 と 4 を、全リポジトリ向けの Pullfrog の手順（Pullfrog App のインストール、`op read` から `gh secret set AWS_BEARER_TOKEN_BEDROCK` への登録、`rewse/actions` の `pullfrog/configure.sh <repo>`、public では console での Include PRs opened by bots と `allow_auto_merge=true`）に替える。private リポジトリだけに、3 つの Dependabot secrets（`DEPENDABOT_APP_CLIENT_ID`、`DEPENDABOT_APP_PRIVATE_KEY`、`BEDROCK_API_KEY`）と `rewse-dependabot-review` App を求める。`KIRO_API_KEY` の記述はなくす。「Specific workflows」では、全リポジトリに `pullfrog.yml` を、private だけに `dependabot-review.yml` を求める。新しい configure 対象 repo は `configure.sh` の配列に足すことも書く。
 
 - [ ] **Step 4: 検証して commit する（push は Task 5 でまとめて承認を得る）**
 
@@ -210,7 +210,7 @@ git commit -m "ci: add Pullfrog for PR review"
 
 次を依頼し、終わるまで待つ。
 
-1. `aws cloudformation deploy --template-file infra/pullfrog-bedrock-user.yaml --stack-name pullfrog-bedrock-user --capabilities CAPABILITY_NAMED_IAM` を admin 権限で実行する。
+1. `aws cloudformation deploy --template-file pullfrog/infra/bedrock-user.yaml --stack-name pullfrog-bedrock-user --capabilities CAPABILITY_NAMED_IAM` を admin 権限で実行する。
 2. `aws iam create-service-specific-credential --user-name pullfrog --service-name bedrock.amazonaws.com` でキーを発行し、`ServiceCredentialSecret` を 1Password に保存して、item の参照を伝える。
 3. Pullfrog の console に GitHub でサインインし、GitHub App を 16 リポジトリにインストールし、billing mode を Bring your own key にする。
 
@@ -221,7 +221,7 @@ Expected: `gh secret list --repo rewse/<repo> | cat` に `AWS_BEARER_TOKEN_BEDRO
 
 - [ ] **Step 3: 承認を得て Pullfrog の設定を流す**
 
-Run: `infra/pullfrog/configure.sh`
+Run: `pullfrog/configure.sh`
 Expected: 成功。続けて `npx -y pullfrog@<固定バージョン> config list --repo rewse/security-findings` で `auto-merge false` と `label.enabled false` を、`--repo rewse/zenn-content` で `auto-merge true` を確かめる。
 
 - [ ] **Step 4: 所有者に console の設定を頼む**
