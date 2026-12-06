@@ -40,7 +40,7 @@ jobs:
         uses: rewse/actions/setup-safe-chain@v2.0.1
 
       - name: Run agent
-        uses: pullfrog/pullfrog@v0.1.152
+        uses: pullfrog/pullfrog@v0.1.154
         with:
           prompt: ${{ inputs.prompt }}
         env:
