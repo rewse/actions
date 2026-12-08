@@ -21,7 +21,7 @@ read -ra pullfrog <<< "${PULLFROG:-npx -y pullfrog@0.1.152}"
 # have rulesets on GitHub Free, and any public repository moved back to
 # dependabot-review.
 public=(actions ansible-playbooks cloudfront-waf continuum-github dotfiles
-  enecoq-data-fetcher gnucash-import-agent gnucash-quick-expense
+  drivelens-build enecoq-data-fetcher gnucash-import-agent gnucash-quick-expense
   mac-power-monitor-mqtt outlook-to-icloud-calendar rewse-blog
   textlint-config-rewse textlint-rule-ja-space-around-phrase zenn-content)
 private=(security-findings stock-price-fetcher)
