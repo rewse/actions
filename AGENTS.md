@@ -6,7 +6,7 @@ Before pushing, run `uvx pre-commit run --all-files` and `for t in tests/test_*.
 
 Regenerate `dependabot-review/agent/uv.lock` with an empty uv user config, such as `XDG_CONFIG_HOME=$(mktemp -d) uv lock --project dependabot-review/agent`, because uv copies user-level `exclude-newer-package` settings into the lock. The `exclude-newer` setting in `dependabot-review/agent/pyproject.toml` still applies.
 
-Update the uv `version` that the `Install uv` step in `dependabot-review/action.yml` passes to setup-uv by hand, to a release at least 96 hours old, because Dependabot does not bump it.
+Update the uv `version` that the `Install uv` step in `dependabot-review/action.yml` passes to setup-uv by hand, because Dependabot does not bump it.
 
 ## Releases
 
