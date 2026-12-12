@@ -104,7 +104,7 @@ runs:
     # reads a uv setting from the PR head checkout in the workspace.
     - name: Install uv
       if: steps.gate.outputs.gate == 'pass' && steps.author.outputs.dependabot == 'true' && inputs.bedrock-api-key != ''
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       with:
         enable-cache: false
         version: "0.13.10"
