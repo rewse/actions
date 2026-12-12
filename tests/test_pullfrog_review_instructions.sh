@@ -22,5 +22,8 @@ check() {
 check "keeps the general rule for doubt" "- When unsure, do not approve."
 check "holds a linter or scanner that becomes less strict" "becomes less strict"
 check "never approves Pullfrog's own updates" "Never approve an update of \`pullfrog/pullfrog\`"
+check "exempts own rewse actions from the age rule" "Do not count the age against an update of an action under \`rewse/\`"
+check "treats a capped compare file list as incomplete" "300 files"
+check "checks the old path of a renamed file" "previous_filename"
 
 exit $((failures > 0))

@@ -43,23 +43,25 @@ fi
 
 # The github-actions entry has to keep pullfrog/pullfrog in its own group,
 # because Pullfrog's review always holds that update, and a shared group would
-# hold the other actions with it.
+# hold the other actions with it. Dependabot names an action by its path, so
+# the pinned path is pullfrog/pullfrog/pinned, and the pattern needs the
+# trailing wildcard to match it.
 groups=$(awk '
   /package-ecosystem:/ { in_entry = ($0 ~ /package-ecosystem: github-actions$/) }
   in_entry && /^[[:space:]]*[a-z-]+:/ { print }
 ' .github/dependabot.yml)
 if grep -A 2 '^ *github-actions:$' <<< "$groups" \
-    | grep -qF 'exclude-patterns: ["pullfrog/pullfrog"]'; then
-  echo "ok   github-actions group excludes pullfrog/pullfrog"
+    | grep -qE '^ *exclude-patterns: \["pullfrog/pullfrog\*"\]$'; then
+  echo "ok   github-actions group excludes pullfrog/pullfrog*"
 else
-  echo "FAIL github-actions group does not exclude pullfrog/pullfrog"
+  echo "FAIL github-actions group does not exclude pullfrog/pullfrog*"
   failures=$((failures + 1))
 fi
 if grep -A 1 '^ *pullfrog:$' <<< "$groups" \
-    | grep -qF 'patterns: ["pullfrog/pullfrog"]'; then
-  echo "ok   pullfrog group holds pullfrog/pullfrog"
+    | grep -qE '^ *patterns: \["pullfrog/pullfrog\*"\]$'; then
+  echo "ok   pullfrog group holds pullfrog/pullfrog*"
 else
-  echo "FAIL no pullfrog group for pullfrog/pullfrog"
+  echo "FAIL no pullfrog group for pullfrog/pullfrog*"
   failures=$((failures + 1))
 fi
 
