@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests that the github-actions entry in .github/dependabot.yml lists every
 # directory that holds an action.yml, so the pins inside each action are
-# updated, and that the uv entry points at the Python project.
+# updated, that the uv entry points at the Python project, and that
+# pullfrog/pullfrog has its own group.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
@@ -38,6 +39,28 @@ if [ -n "$missing" ]; then
   failures=$((failures + 1))
 else
   echo "ok   uv directory $uv_directory holds the Python project"
+fi
+
+# The github-actions entry has to keep pullfrog/pullfrog in its own group,
+# because Pullfrog's review always holds that update, and a shared group would
+# hold the other actions with it.
+groups=$(awk '
+  /package-ecosystem:/ { in_entry = ($0 ~ /package-ecosystem: github-actions$/) }
+  in_entry && /^[[:space:]]*[a-z-]+:/ { print }
+' .github/dependabot.yml)
+if grep -A 2 '^ *github-actions:$' <<< "$groups" \
+    | grep -qF 'exclude-patterns: ["pullfrog/pullfrog"]'; then
+  echo "ok   github-actions group excludes pullfrog/pullfrog"
+else
+  echo "FAIL github-actions group does not exclude pullfrog/pullfrog"
+  failures=$((failures + 1))
+fi
+if grep -A 1 '^ *pullfrog:$' <<< "$groups" \
+    | grep -qF 'patterns: ["pullfrog/pullfrog"]'; then
+  echo "ok   pullfrog group holds pullfrog/pullfrog"
+else
+  echo "FAIL no pullfrog group for pullfrog/pullfrog"
+  failures=$((failures + 1))
 fi
 
 exit $((failures > 0))
