@@ -82,7 +82,7 @@ To move a caller from v1, which used Kiro CLI, to v2, register `BEDROCK_API_KEY`
 
 ## pullfrog
 
-`pullfrog/` is not an action. It holds the settings that [Pullfrog](https://pullfrog.com/) uses in the rewse repositories, where it reviews pull requests, fixes failing CI on them, and labels new issues. Pullfrog does not start a CI fix when the failing commit is by a bot, so on a Dependabot PR ask for one with `@pullfrog fix the failing check`. In the public repositories it also approves Dependabot PRs and the owner's own PRs, and GitHub auto-merge squash-merges them once the required checks of the `Protect main` ruleset pass.
+`pullfrog/` holds the action that runs [Pullfrog](https://pullfrog.com/) and the settings that Pullfrog uses in the rewse repositories, where it reviews pull requests, fixes failing CI on them, and labels new issues. Pullfrog does not start a CI fix when the failing commit is by a bot, so on a Dependabot PR ask for one with `@pullfrog fix the failing check`. In the public repositories it also approves Dependabot PRs and the owner's own PRs, and GitHub auto-merge squash-merges them once the required checks of the `Protect main` ruleset pass.
 
 - `pullfrog/configure.sh [repo...]` applies the settings with the Pullfrog CLI to every listed repository, or only to the named ones. It sets every value except Review PRs > Include PRs opened by bots, which the CLI cannot set; turn that on in the Pullfrog console for each public repository.
 - `pullfrog/review-instructions.md` and `pullfrog/fix-ci-instructions.md` are the custom instructions for reviews and CI fixes.
@@ -90,6 +90,23 @@ To move a caller from v1, which used Kiro CLI, to v2, register `BEDROCK_API_KEY`
 - `pullfrog/infra/bedrock-user.yaml` defines the IAM user `pullfrog`, which owns the Amazon Bedrock API key that each repository holds as the Actions secret `AWS_BEARER_TOKEN_BEDROCK`. Deploy it with `aws cloudformation deploy --template-file pullfrog/infra/bedrock-user.yaml --stack-name pullfrog-bedrock-user --capabilities CAPABILITY_NAMED_IAM`, then issue the key with `aws iam create-service-specific-credential --user-name pullfrog --service-name bedrock.amazonaws.com`.
 
 To add a repository, add it to the `public` or `private` list in `configure.sh` and add its pre-push hook. Then push its `.github/workflows/pullfrog.yml` to the default branch, which makes the repository active in Pullfrog, and run `pullfrog/configure.sh <repo>`; the CLI rejects a repository that is not active yet. Until the script runs, Pullfrog uses its defaults, which never approve or merge.
+
+`pullfrog/action.yml` runs the Pullfrog agent at the release it pins by commit SHA, so every repository runs the same release. Each repository's `.github/workflows/pullfrog.yml` calls it with the prompt that the Pullfrog server dispatches and passes the Bedrock settings in the step's `env`:
+
+```yaml
+- name: Run agent
+  uses: rewse/actions/pullfrog@vX.Y.Z
+  with:
+    prompt: ${{ inputs.prompt }}
+  env:
+    AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+    AWS_REGION: us-east-1
+    BEDROCK_MODEL_ID: global.openai.gpt-6.2-sol
+```
+
+Dependabot updates the pin in `rewse/actions` in a pull request of its own, which Pullfrog reviews like any other update. The merged update is tagged as a patch release automatically, and the repositories pick it up through their own Dependabot updates of this action.
+
+Pullfrog's review holds a release that makes approval or merging less strict. Pullfrog's releases are cumulative, so every later release would be held too, and staying on an older release is not an option. To adopt a held release, first add a rule to `pullfrog/review-instructions.md` or a setting to `pullfrog/configure.sh` that cancels the less strict behavior, then merge the update. Do not stop the updates with `ignore` in `.github/dependabot.yml`, because that also blocks the bug fixes and the stricter checks in later releases.
 
 ## setup-safe-chain
 

@@ -1,0 +1,18 @@
+name: Pullfrog
+description: Run the Pullfrog agent at the release this action pins.
+
+inputs:
+  prompt:
+    description: Agent prompt that the Pullfrog server dispatches.
+    required: false
+
+runs:
+  using: composite
+  steps:
+    # rewse/actions reviews each Pullfrog release that Dependabot proposes here
+    # and ships it to callers through an automatic tag. The step takes secrets
+    # and model settings from the env of the caller's step.
+    - name: Run agent
+      uses: pullfrog/pullfrog/pinned@fc2bd4f6df921d1f77adb150f73cdba1caa85b30  # v0.1.168
+      with:
+        prompt: ${{ inputs.prompt }}
