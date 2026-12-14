@@ -1,11 +1,12 @@
-name: TruffleHog Auto Tag
+name: Auto Tag
 
 on:
   push:
     branches: [main]
-    paths: [trufflehog/Dockerfile]
-  # The gate holds an image back until its upstream release is 96 hours old,
-  # so a daily run tags it once that has passed.
+    paths: [pullfrog/action.yml, trufflehog/Dockerfile]
+  # The gate holds a TruffleHog image or a Pullfrog release back until its
+  # upstream GitHub Release is 96 hours old, so a daily run tags it once that
+  # has passed.
   schedule:
     - cron: "26 22 * * *"  # Every day at 07:26 JST (22:26 UTC)
   workflow_dispatch:
@@ -14,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: trufflehog-auto-tag
+  group: auto-tag
   cancel-in-progress: false
 
 jobs:

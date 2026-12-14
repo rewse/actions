@@ -3,6 +3,9 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/auto-tag.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/create-github-app-token@v3.4.0'
     '.github/workflows/gitleaks.yml':
         - 'actions/checkout@v7.0.1'
         - 'gitleaks/gitleaks-action@v3.0.0'
@@ -21,9 +24,6 @@ workflows:
     '.github/workflows/test.yml':
         - 'actions/checkout@v7.0.1'
         - 'astral-sh/setup-uv@v10.4.2'
-    '.github/workflows/trufflehog-auto-tag.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.4.0'
     '.github/workflows/trufflehog.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:

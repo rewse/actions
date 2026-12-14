@@ -44,9 +44,9 @@ fi
 
 # The github-actions entry has to keep pullfrog/pullfrog in its own group,
 # because Pullfrog's review holds that update whenever the release makes
-# approval less strict, and a shared group would hold the other actions with
-# it. Dependabot names an action by its path, so the pinned path is
-# pullfrog/pullfrog/pinned, and the pattern needs the trailing wildcard to
+# approval or merging less strict, and a shared group would hold the other
+# actions with it. Dependabot names an action by its path, so the pinned path
+# is pullfrog/pullfrog/pinned, and the pattern needs the trailing wildcard to
 # match it.
 groups=$(awk '
   /package-ecosystem:/ { in_entry = ($0 ~ /package-ecosystem: github-actions$/) }
