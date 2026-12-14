@@ -41,8 +41,9 @@ sha_of() {
 # rewse/actions commit comes from merged pull request #7, which has no pull
 # request when FAKE_PR=none or the commit is FAKE_PR_NONE_FOR, is unmerged when
 # FAKE_PR=unmerged, was merged by FAKE_MERGED_BY, and has the review that
-# FAKE_REVIEW names. FAKE_CURL_FAIL=ref, pullfrog-release, or pulls makes those
-# requests fail.
+# FAKE_REVIEW names. Its GitHub Release is immutable unless FAKE_IMMUTABLE=false
+# sets the field to false or FAKE_IMMUTABLE=omit leaves it out.
+# FAKE_CURL_FAIL=ref, pullfrog-release, or pulls makes those requests fail.
 cat > "$tmp/bin/curl" <<CURL
 #!/usr/bin/env bash
 $(declare -f digest_of)
@@ -111,8 +112,9 @@ case $args in
     tag=${args##*/releases/tags/}
     tag=${tag%% *}
     published=${FAKE_PUBLISHED_AT-2026-11-01T00:00:00Z}
-    jq -cn --arg tag "$tag" --arg published "$published" \
-      '{tag_name: $tag, published_at: (if $published == "" then null else $published end)}'
+    jq -cn --arg tag "$tag" --arg published "$published" --arg immutable "${FAKE_IMMUTABLE:-true}" \
+      '{tag_name: $tag, published_at: (if $published == "" then null else $published end)} +
+        (if $immutable == "omit" then {} else {immutable: ($immutable == "true")} end)'
     ;;
   *' https://api.github.com/repos/rewse/actions/commits/'*'/pulls '*)
     [ "${FAKE_CURL_FAIL:-}" != pulls ] || fail 503
@@ -429,6 +431,8 @@ FAKE_TAG_TYPE=nested expect blocks_nested_tag block "Could not get the commit of
 FAKE_CURL_FAIL=ref expect blocks_tag_lookup_error block "Could not get the commit of pullfrog/pullfrog v$pf_version from GitHub"
 FAKE_PUBLISHED_AT=2026-11-09T00:00:01Z expect blocks_recent_pullfrog block "Pullfrog $pf_version was published at 2026-11-09T00:00:01Z, less than 96 hours ago"
 FAKE_PUBLISHED_AT='' expect blocks_unpublished_pullfrog block "Could not get the publication time of Pullfrog $pf_version from GitHub"
+FAKE_IMMUTABLE=false expect blocks_mutable_pullfrog_release block "Pullfrog $pf_version has no immutable GitHub Release"
+FAKE_IMMUTABLE=omit expect blocks_pullfrog_release_without_immutable block "Pullfrog $pf_version has no immutable GitHub Release"
 FAKE_CURL_FAIL=pullfrog-release expect blocks_pullfrog_release_error block "Could not get the publication time of Pullfrog $pf_version from GitHub"
 FAKE_PR=none expect blocks_no_pull_request block "$short did not come from a merged pull request"
 FAKE_PR=unmerged expect blocks_unmerged_pull_request block "$short did not come from a merged pull request"

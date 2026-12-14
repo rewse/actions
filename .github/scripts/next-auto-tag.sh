@@ -2,10 +2,10 @@
 # Prints the next patch tag when everything since the latest release tag is a
 # Dependabot update of the TruffleHog image to a newer upstream release that is
 # at least 96 hours old, a Dependabot update that only moves the
-# pullfrog/pullfrog/pinned pin in pullfrog/action.yml to a newer release that
-# is at least 96 hours old through a pull request that pullfrog[bot] approved
-# or the owner merged, or both, plus Dependabot changes to paths that callers
-# never run. Otherwise prints why not and exits 1.
+# pullfrog/pullfrog/pinned pin in pullfrog/action.yml to a newer immutable
+# release that is at least 96 hours old through a pull request that
+# pullfrog[bot] approved or the owner merged, or both, plus Dependabot changes
+# to paths that callers never run. Otherwise prints why not and exits 1.
 set -euo pipefail
 
 rev=${1:-HEAD}
@@ -84,18 +84,39 @@ release_published() {
   github_api "$1/releases/tags/v$2" | jq -r '.published_at // empty'
 }
 
+# check_age <name> <version> <published>: stops unless the publication time is
+# a UTC ISO 8601 time at least min_age_hours ago. An empty time, as from a
+# failed lookup, stops too.
+check_age() {
+  local published=$3 published_epoch
+  if ! [[ $published =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
+    ! published_epoch=$(jq -nr --arg t "$published" '$t | fromdateiso8601'); then
+    skip "Could not get the publication time of $1 $2 from GitHub"
+  fi
+  [ "$(($(date +%s) - published_epoch))" -ge "$((min_age_hours * 3600))" ] ||
+    skip "$1 $2 was published at $published, less than $min_age_hours hours ago"
+}
+
 # require_age <name> <repository> <version>: stops unless the GitHub Release of
 # the version was published at least min_age_hours ago. A failed lookup stops
 # too.
 require_age() {
-  local published published_epoch
-  if ! published=$(release_published "$2" "$3") ||
-    ! [[ $published =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
-    ! published_epoch=$(jq -nr --arg t "$published" '$t | fromdateiso8601'); then
+  local published
+  published=$(release_published "$2" "$3") || published=''
+  check_age "$1" "$3" "$published"
+}
+
+# require_immutable_age <name> <repository> <version>: stops unless the GitHub
+# Release of the version is immutable and was published at least
+# min_age_hours ago, reading both from one lookup. A failed lookup stops too.
+require_immutable_age() {
+  local release published immutable
+  release=$(github_api "$2/releases/tags/v$3" |
+    jq -r 'if type == "object" then "\(.immutable == true) \(.published_at // "")" else error("unexpected response") end') ||
     skip "Could not get the publication time of $1 $3 from GitHub"
-  fi
-  [ "$(($(date +%s) - published_epoch))" -ge "$((min_age_hours * 3600))" ] ||
-    skip "$1 $3 was published at $published, less than $min_age_hours hours ago"
+  read -r immutable published <<<"$release"
+  check_age "$1" "$3" "$published"
+  [ "$immutable" = true ] || skip "$1 $3 has no immutable GitHub Release"
 }
 
 # read_pullfrog_pin <ref>: sets pullfrog_sha and pullfrog_version from the pin
@@ -226,7 +247,7 @@ fi
 
 # As with the image, the pin itself must be an upstream Pullfrog release: the
 # only change to pullfrog/action.yml, newer than the one in the latest tag,
-# the commit of that release tag, and at least 96 hours old.
+# the commit of that release tag, immutable, and at least 96 hours old.
 if [ "$pullfrog_changed" = true ]; then
   read_pullfrog_pin "$rev" ||
     skip "$pullfrog_action does not pin $pullfrog_repository/pinned by commit SHA"
@@ -246,7 +267,8 @@ if [ "$pullfrog_changed" = true ]; then
   [ "$commit" = "$sha" ] ||
     skip "$pullfrog_repository v$version is $commit, but $pullfrog_action pins $sha"
 
-  require_age Pullfrog "$pullfrog_repository" "$version"
+  # An immutable release keeps its tag on the commit checked above.
+  require_immutable_age Pullfrog "$pullfrog_repository" "$version"
 
   # A genuine upstream release can still loosen what the Pullfrog review
   # approves, and neither the pin nor git author metadata, which anyone who
