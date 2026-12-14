@@ -133,14 +133,18 @@ case $args in
     ;;
   *' https://api.github.com/repos/rewse/actions/pulls/7/reviews?per_page=100 '*)
     [ "${FAKE_CURL_FAIL:-}" != pulls ] || fail 503
-    login='pullfrog[bot]' state=APPROVED commit=h7
+    login='pullfrog[bot]' states=APPROVED commit=h7 count=1
     case ${FAKE_REVIEW:-approved} in
       stale) commit=h6 ;;
       other) login=someone ;;
-      changes) state=CHANGES_REQUESTED ;;
+      changes) states=CHANGES_REQUESTED ;;
+      approved_then_changes) states='APPROVED CHANGES_REQUESTED' ;;
+      changes_then_approved) states='CHANGES_REQUESTED APPROVED' ;;
+      approved_then_commented) states='APPROVED COMMENTED' ;;
+      many) count=100 ;;
     esac
-    jq -cn --arg login "$login" --arg state "$state" --arg commit "$commit" \
-      '[{user: {login: $login}, state: $state, commit_id: $commit}]'
+    jq -cn --arg login "$login" --arg states "$states" --arg commit "$commit" --argjson count "$count" \
+      '[range($count) as $_ | $states | split(" ")[] | {user: {login: $login}, state: ., commit_id: $commit}]'
     ;;
   *) echo "fake curl: unexpected request: $*" >&2; exit 2 ;;
 esac
@@ -432,6 +436,10 @@ FAKE_CURL_FAIL=pulls expect blocks_pull_request_error block "Could not get the p
 FAKE_REVIEW=stale expect blocks_stale_approval block 'Pull request #7 was neither approved by pullfrog[bot] at its head nor merged by rewse'
 FAKE_REVIEW=other expect blocks_other_reviewer block 'Pull request #7 was neither approved by pullfrog[bot] at its head nor merged by rewse'
 FAKE_REVIEW=changes expect blocks_changes_requested block 'Pull request #7 was neither approved by pullfrog[bot] at its head nor merged by rewse'
+FAKE_REVIEW=approved_then_changes expect blocks_approval_then_changes block 'Pull request #7 was neither approved by pullfrog[bot] at its head nor merged by rewse'
+FAKE_REVIEW=changes_then_approved expect tags_changes_then_approval tag v1.1.6
+FAKE_REVIEW=approved_then_commented expect ignores_later_comment tag v1.1.6
+FAKE_REVIEW=many expect blocks_too_many_reviews block 'Pull request #7 has too many reviews to judge'
 
 new_repo every_pullfrog_commit
 bot_commit pullfrog/action.yml

@@ -152,9 +152,14 @@ approved_pull() {
     jq -r 'if (.head.sha | type) == "string" and (.head.sha | length) > 0 then "\(.head.sha) \(.merged_by.login // "")" else error("unexpected response") end') ||
     skip "Could not get the pull request of $short from GitHub"
   read -r head merged_by <<<"$pull"
+  # GitHub lists reviews oldest first, and the latest approval, change request,
+  # or dismissal by pullfrog[bot] at the head decides, as it does for the pull
+  # request's review state. Comments and pending reviews decide nothing. One
+  # page holds 100 reviews, so a full page could hide a newer one and stops.
   approved=$(github_api "$self_repository/pulls/$number/reviews?per_page=100" |
-    jq -r --arg login "$reviewer" --arg head "$head" 'if type == "array" then any(.[]; .user.login == $login and .state == "APPROVED" and .commit_id == $head) else error("unexpected response") end') ||
+    jq -r --arg login "$reviewer" --arg head "$head" 'if type != "array" then error("unexpected response") elif length >= 100 then "many" else [.[] | select(.user.login == $login and .commit_id == $head and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED"))] | (last.state // "") == "APPROVED" end') ||
     skip "Could not get the pull request of $short from GitHub"
+  [ "$approved" != many ] || skip "Pull request #$number has too many reviews to judge"
   [ "$approved" = true ] || [ "$merged_by" = "$owner" ] ||
     skip "Pull request #$number was neither approved by $reviewer at its head nor merged by $owner"
 }
