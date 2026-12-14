@@ -2,7 +2,8 @@
 # Tests that the github-actions entry in .github/dependabot.yml lists every
 # directory that holds an action.yml, so the pins inside each action are
 # updated, that the uv entry points at the Python project, and that
-# pullfrog/pullfrog has its own group.
+# pullfrog/pullfrog has its own group, so a held Pullfrog update does not hold
+# the other actions.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
@@ -42,10 +43,11 @@ else
 fi
 
 # The github-actions entry has to keep pullfrog/pullfrog in its own group,
-# because Pullfrog's review always holds that update, and a shared group would
-# hold the other actions with it. Dependabot names an action by its path, so
-# the pinned path is pullfrog/pullfrog/pinned, and the pattern needs the
-# trailing wildcard to match it.
+# because Pullfrog's review holds that update whenever the release makes
+# approval or merging less strict, and a shared group would hold the other
+# actions with it. Dependabot names an action by its path, so the pinned path
+# is pullfrog/pullfrog/pinned, and the pattern needs the trailing wildcard to
+# match it.
 groups=$(awk '
   /package-ecosystem:/ { in_entry = ($0 ~ /package-ecosystem: github-actions$/) }
   in_entry && /^[[:space:]]*[a-z-]+:/ { print }

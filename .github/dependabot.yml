@@ -3,7 +3,7 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     # Each published action is listed, since / covers only the workflows.
-    directories: ["/", "/dependabot-review", "/setup-safe-chain", "/trufflehog"]
+    directories: ["/", "/dependabot-review", "/pullfrog", "/setup-safe-chain", "/trufflehog"]
     schedule:
       interval: weekly
     cooldown:
@@ -15,8 +15,9 @@ updates:
       github-actions:
         patterns: ["*"]
         exclude-patterns: ["pullfrog/pullfrog*"]
-      # Pullfrog's review always leaves its own updates to a human, so they
-      # get their own pull request instead of holding the other actions.
+      # Pullfrog's review holds a Pullfrog update whenever the release makes
+      # approval or merging less strict, so these updates get their own pull
+      # request and a held one does not hold the other actions with it.
       # Dependabot names the pinned path pullfrog/pullfrog/pinned, which the
       # trailing wildcard matches.
       pullfrog:

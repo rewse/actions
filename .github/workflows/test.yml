@@ -51,7 +51,7 @@ jobs:
 
       - run: tests/test_next_auto_tag.sh
 
-      - run: tests/test_trufflehog_auto_tag.sh
+      - run: tests/test_auto_tag.sh
 
       - run: tests/test_action_paths.sh
 
@@ -62,6 +62,8 @@ jobs:
       - run: tests/test_pullfrog_configure.sh
 
       - run: tests/test_pullfrog_review_instructions.sh
+
+      - run: tests/test_pullfrog_action.sh
 
   setup-safe-chain:
     name: Setup Safe Chain

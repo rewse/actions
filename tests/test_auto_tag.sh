@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Tests the "Decide the tag" step of .github/workflows/trufflehog-auto-tag.yml
+# Tests the "Decide the tag" step of .github/workflows/auto-tag.yml
 # against throwaway git repositories, with stub gate scripts in place of
 # .github/scripts/next-auto-tag.sh.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
-workflow=$PWD/.github/workflows/trufflehog-auto-tag.yml
+workflow=$PWD/.github/workflows/auto-tag.yml
 failures=0
-tmp=$(mktemp -d /tmp/trufflehog-auto-tag.XXXXXX)
+tmp=$(mktemp -d /tmp/auto-tag.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 
 # The run block of the step, without its YAML indentation.
