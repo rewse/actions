@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prints the next patch tag when everything since the latest release tag is a
 # Dependabot update of the TruffleHog image to a newer upstream release that is
-# at least 96 hours old, a Dependabot update that only moves the
-# pullfrog/pullfrog/pinned pin in pullfrog/action.yml to a newer immutable
+# at least 96 hours old, through a pull request merged at least 96 hours ago,
+# a Dependabot update that only moves the pullfrog/pullfrog/pinned pin in
+# pullfrog/action.yml to a newer immutable
 # release that is at least 96 hours old through a pull request that
 # pullfrog[bot] approved or the owner merged, or both, plus Dependabot changes
 # to paths that callers never run. Otherwise prints why not and exits 1.
@@ -84,17 +85,26 @@ release_published() {
   github_api "$1/releases/tags/v$2" | jq -r '.published_at // empty'
 }
 
+# old_enough <time>: succeeds when the time is a UTC ISO 8601 time at least
+# min_age_hours ago. Returns 1 for a later time and 2 for anything that is not
+# such a time, such as the empty result of a failed lookup.
+old_enough() {
+  local epoch
+  if ! [[ $1 =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
+    ! epoch=$(jq -nr --arg t "$1" '$t | fromdateiso8601'); then
+    return 2
+  fi
+  [ "$(($(date +%s) - epoch))" -ge "$((min_age_hours * 3600))" ] || return 1
+}
+
 # check_age <name> <version> <published>: stops unless the publication time is
 # a UTC ISO 8601 time at least min_age_hours ago. An empty time, as from a
 # failed lookup, stops too.
 check_age() {
-  local published=$3 published_epoch
-  if ! [[ $published =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] ||
-    ! published_epoch=$(jq -nr --arg t "$published" '$t | fromdateiso8601'); then
-    skip "Could not get the publication time of $1 $2 from GitHub"
-  fi
-  [ "$(($(date +%s) - published_epoch))" -ge "$((min_age_hours * 3600))" ] ||
-    skip "$1 $2 was published at $published, less than $min_age_hours hours ago"
+  local status=0
+  old_enough "$3" || status=$?
+  [ "$status" -ne 2 ] || skip "Could not get the publication time of $1 $2 from GitHub"
+  [ "$status" -eq 0 ] || skip "$1 $2 was published at $3, less than $min_age_hours hours ago"
 }
 
 # require_age <name> <repository> <version>: stops unless the GitHub Release of
@@ -158,17 +168,29 @@ pullfrog_commit() {
   echo "$sha"
 }
 
+# merged_pull <sha>: sets pull_number and pull_merged_at, as GitHub records
+# it, from the one merged pull request whose merge commit is the commit. Stops
+# when there is no such pull request, or on any API error or unexpected
+# response.
+merged_pull() {
+  local short pulls
+  short=$(git rev-parse --short "$1")
+  pulls=$(github_api "$self_repository/commits/$1/pulls" |
+    jq -r --arg sha "$1" 'if type == "array" then [.[] | select(.merged_at != null and .merge_commit_sha == $sha)] else error("unexpected response") end | if length == 1 then "\(.[0].number) \(.[0].merged_at)" else "" end') ||
+    skip "Could not get the pull request of $short from GitHub"
+  [[ $pulls =~ ^([1-9][0-9]*)\ (.*)$ ]] || skip "$short did not come from a merged pull request"
+  pull_number=${BASH_REMATCH[1]}
+  pull_merged_at=${BASH_REMATCH[2]}
+}
+
 # approved_pull <sha>: stops unless the commit is the merge commit of a merged
 # pull request that pullfrog[bot] approved at its head or the owner merged.
 # Any API error or unexpected response stops too.
 approved_pull() {
-  local short pulls number pull head merged_by approved
+  local short number pull head merged_by approved
   short=$(git rev-parse --short "$1")
-  pulls=$(github_api "$self_repository/commits/$1/pulls" |
-    jq -r --arg sha "$1" 'if type == "array" then [.[] | select(.merged_at != null and .merge_commit_sha == $sha) | .number] else error("unexpected response") end | map(tostring) | join(" ")') ||
-    skip "Could not get the pull request of $short from GitHub"
-  [[ $pulls =~ ^[1-9][0-9]*$ ]] || skip "$short did not come from a merged pull request"
-  number=$pulls
+  merged_pull "$1"
+  number=$pull_number
   pull=$(github_api "$self_repository/pulls/$number" |
     jq -r 'if (.head.sha | type) == "string" and (.head.sha | length) > 0 then "\(.head.sha) \(.merged_by.login // "")" else error("unexpected response") end') ||
     skip "Could not get the pull request of $short from GitHub"
@@ -243,6 +265,22 @@ if [ "$trufflehog_changed" = true ]; then
   # before callers receive it. The workflow's daily run tags the image once it
   # is old enough. This lookup fails closed too.
   require_age TruffleHog "$repository" "$version"
+
+  # Whoever can push to the image repository can move the version tag to a
+  # new digest after the upstream release, and Dependabot then pins that
+  # digest, so the release's age says nothing about how long the pinned
+  # digest has been out. The pull request that last changed the Dockerfile
+  # brought in the digest, and GitHub's merge time, which git metadata cannot
+  # forge, must be min_age_hours old too. This lookup fails closed as well.
+  dockerfile_commit=$(git log -1 --format=%H "$tag..$rev" -- "$dockerfile")
+  [ -n "$dockerfile_commit" ] || skip "No commit changed $dockerfile since $tag"
+  merged_pull "$dockerfile_commit"
+  status=0
+  old_enough "$pull_merged_at" || status=$?
+  [ "$status" -ne 2 ] ||
+    skip "Could not get the pull request of $(git rev-parse --short "$dockerfile_commit") from GitHub"
+  [ "$status" -eq 0 ] ||
+    skip "Pull request #$pull_number that last changed $dockerfile was merged at $pull_merged_at, less than $min_age_hours hours ago"
 fi
 
 # As with the image, the pin itself must be an upstream Pullfrog release: the

@@ -40,7 +40,8 @@ sha_of() {
 # object that points at another tag when FAKE_TAG_TYPE=nested. Every
 # rewse/actions commit comes from merged pull request #7, which has no pull
 # request when FAKE_PR=none or the commit is FAKE_PR_NONE_FOR, is unmerged when
-# FAKE_PR=unmerged, was merged by FAKE_MERGED_BY, and has the review that
+# FAKE_PR=unmerged, was merged at FAKE_MERGED_AT, by default
+# 2026-11-01T00:00:00Z, by FAKE_MERGED_BY, and has the review that
 # FAKE_REVIEW names. Its GitHub Release is immutable unless FAKE_IMMUTABLE=false
 # sets the field to false or FAKE_IMMUTABLE=omit leaves it out.
 # FAKE_CURL_FAIL=ref, pullfrog-release, or pulls makes those requests fail.
@@ -123,7 +124,7 @@ case $args in
     if [ "${FAKE_PR:-}" = none ] || [ "$sha" = "${FAKE_PR_NONE_FOR:-}" ]; then
       echo '[]'
     else
-      merged_at=2026-11-12T00:00:00Z
+      merged_at=${FAKE_MERGED_AT:-2026-11-01T00:00:00Z}
       [ "${FAKE_PR:-}" != unmerged ] || merged_at=
       jq -cn --arg sha "$sha" --arg merged_at "$merged_at" \
         '[{number: 7, merged_at: (if $merged_at == "" then null else $merged_at end), merge_commit_sha: $sha}]'
@@ -342,6 +343,24 @@ FAKE_CURL_FAIL=release expect blocks_release_lookup_error block "Could not get t
 FAKE_PUBLISHED_AT='' expect blocks_unpublished_release block "Could not get the publication time of TruffleHog 3.99.$serial from GitHub"
 FAKE_PUBLISHED_AT='2026-11-01 00:00:00' expect blocks_malformed_release_time block "Could not get the publication time of TruffleHog 3.99.$serial from GitHub"
 
+new_repo trufflehog_pull_age
+bot_commit trufflehog/Dockerfile
+short=$(git -C "$repo" rev-parse --short HEAD)
+FAKE_MERGED_AT=2026-11-09T01:00:00Z expect blocks_recent_trufflehog_pull block "Pull request #7 that last changed trufflehog/Dockerfile was merged at 2026-11-09T01:00:00Z, less than 96 hours ago"
+FAKE_MERGED_AT=2026-11-08T23:00:00Z expect allows_trufflehog_pull_97_hours_old tag v1.1.6
+FAKE_MERGED_AT=2026-11-09T00:00:00Z expect allows_trufflehog_pull_96_hours_old tag v1.1.6
+FAKE_MERGED_AT='2026-11-01 00:00:00' expect blocks_malformed_trufflehog_merge_time block "Could not get the pull request of $short from GitHub"
+FAKE_PR=none expect blocks_trufflehog_without_pull_request block "$short did not come from a merged pull request"
+FAKE_PR=unmerged expect blocks_unmerged_trufflehog_pull_request block "$short did not come from a merged pull request"
+FAKE_CURL_FAIL=pulls expect blocks_trufflehog_pull_request_error block "Could not get the pull request of $short from GitHub"
+
+new_repo last_trufflehog_commit
+bot_commit trufflehog/Dockerfile
+bot_commit docs/a.md
+bot_commit trufflehog/Dockerfile
+last=$(git -C "$repo" rev-parse HEAD)
+FAKE_PR_NONE_FOR=$last expect checks_last_trufflehog_commit block "$(git -C "$repo" rev-parse --short "$last") did not come from a merged pull request"
+
 new_repo mixed_authors
 bot_commit trufflehog/Dockerfile
 commit_as 'Repo Owner' 'owner@example.com' docs/a.md
@@ -383,7 +402,7 @@ expect ignores_dockerfile_without_change tag v1.1.6
 new_repo dockerfile_without_pullfrog
 bot_commit trufflehog/Dockerfile
 FAKE_CURL_FAIL=ref expect ignores_pullfrog_tag_without_change tag v1.1.6
-FAKE_CURL_FAIL=pulls expect ignores_pullfrog_pulls_without_change tag v1.1.6
+FAKE_REVIEW=changes expect ignores_pullfrog_review_without_change tag v1.1.6
 
 new_repo merged_by_owner
 bot_commit pullfrog/action.yml
