@@ -118,6 +118,20 @@ for hook in pullfrog/pre-push/*.sh; do
   fi
 done
 
+# These repositories' test and release workflows run npm ci with Safe Chain's
+# 96-hour minimum package age, so their hooks must install the same way before
+# running the locked packages.
+for repo in textlint-config-rewse textlint-rule-ja-space-around-phrase; do
+  hook=pullfrog/pre-push/$repo.sh
+  if grep -qxF 'SAFE_CHAIN_MINIMUM_PACKAGE_AGE_HOURS=96 npm ci' "$hook" &&
+    ! grep -qF -- '--safe-chain-skip-minimum-package-age' "$hook"; then
+    echo "ok   ${repo}_npm_ci_package_age"
+  else
+    echo "FAIL ${repo}_npm_ci_package_age: $(grep -n 'npm ci' "$hook" | head -1)"
+    failures=$((failures + 1))
+  fi
+done
+
 for repo in "${all[@]}"; do
   if [ "$repo" = security-findings ]; then
     has "${repo}_label_off" "$log" "config set label.enabled false --repo rewse/$repo --yes"
