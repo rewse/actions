@@ -17,12 +17,12 @@ repos:
       - id: shellcheck
         exclude_types: [zsh]
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
     hooks:
       - id: ruff-check
       - id: ruff-format
   - repo: https://github.com/aws-cloudformation/cfn-lint
-    rev: 194badd5f959519f23eaa8bef8d789f87c0ddab2  # frozen: v1.62.0
+    rev: 46a9917e47e71def5fdbc4e95f8b63185f80a64a  # frozen: v1.63.0
     hooks:
       - id: cfn-lint
         files: ^dependabot-review/infra/bedrock-user\.yaml$
