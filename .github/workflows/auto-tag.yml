@@ -35,6 +35,8 @@ jobs:
       # cannot replace it.
       - name: Decide the tag
         id: next
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           latest=$(git tag --merged HEAD --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
           # git show reads the index for an empty revision, and the index holds

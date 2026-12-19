@@ -6,6 +6,9 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 script=$PWD/.github/scripts/next-auto-tag.sh
 failures=0
+# A token from the caller's environment would change which requests the fake
+# curl accepts; the tests that need one set it themselves.
+unset GITHUB_TOKEN
 tmp=$(mktemp -d /tmp/next-auto-tag.XXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/bin"
@@ -59,6 +62,21 @@ fail() {
 case $args in
   *' --fail '*) ;;
   *) echo 'fake curl: missing --fail' >&2; exit 2 ;;
+esac
+# GitHub API requests must carry FAKE_API_TOKEN as a bearer token when it is
+# set, and no Authorization header otherwise. ghcr.io token requests must never
+# carry one, so the GitHub token stays with GitHub.
+case $args in
+  *' https://api.github.com/'*)
+    if [ -n "${FAKE_API_TOKEN:-}" ]; then
+      [[ $args == *" Authorization: Bearer $FAKE_API_TOKEN "* ]] || fail 403
+    elif [[ $args == *'Authorization:'* ]]; then
+      fail 400
+    fi
+    ;;
+  *' https://ghcr.io/token?'*)
+    [[ $args != *'Authorization:'* ]] || fail 400
+    ;;
 esac
 case $args in
   *' https://ghcr.io/token?scope=repository:trufflesecurity/trufflehog:pull '*)
@@ -469,6 +487,11 @@ bot_commit pullfrog/action.yml
 first=$(git -C "$repo" rev-parse HEAD)
 bot_commit pullfrog/action.yml
 FAKE_PR_NONE_FOR=$first expect checks_every_pullfrog_commit block "$(git -C "$repo" rev-parse --short "$first") did not come from a merged pull request"
+
+new_repo github_token
+bot_commit trufflehog/Dockerfile pullfrog/action.yml
+GITHUB_TOKEN=fake-github-token FAKE_API_TOKEN=fake-github-token expect sends_github_token tag v1.1.6
+FAKE_API_TOKEN=fake-github-token expect needs_github_token_when_api_requires_it block 'Could not get the publication time of TruffleHog 3.99.'"$serial"' from GitHub'
 
 name=caps_reason_length
 new_repo long_reason

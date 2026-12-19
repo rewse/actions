@@ -56,11 +56,15 @@ newer() {
 }
 
 # github_api <path>: prints the GitHub API response for the path under
-# /repos/. It needs no token: the repositories are public, and the daily run
-# stays within the anonymous rate limit.
+# /repos/. The repositories are public, but runners share IP addresses, so the
+# anonymous rate limit of 60 requests an hour per address can run out at any
+# time. A GITHUB_TOKEN in the environment raises the limit to that of the
+# workflow's token.
 github_api() {
+  local auth=()
+  [ -z "${GITHUB_TOKEN:-}" ] || auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
   curl --fail --silent --show-error --max-time 30 \
-    -H 'Accept: application/vnd.github+json' \
+    -H 'Accept: application/vnd.github+json' ${auth[@]+"${auth[@]}"} \
     "https://api.github.com/repos/$1"
 }
 
