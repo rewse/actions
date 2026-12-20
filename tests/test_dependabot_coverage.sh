@@ -52,15 +52,15 @@ groups=$(awk '
   /package-ecosystem:/ { in_entry = ($0 ~ /package-ecosystem: github-actions$/) }
   in_entry && /^[[:space:]]*[a-z-]+:/ { print }
 ' .github/dependabot.yml)
-if grep -A 2 '^ *github-actions:$' <<< "$groups" \
-    | grep -qE '^ *exclude-patterns: \["pullfrog/pullfrog\*"\]$'; then
+if grep -qE '^ *exclude-patterns: \["pullfrog/pullfrog\*"\]$' \
+    < <(grep -A 2 '^ *github-actions:$' <<< "$groups"); then
   echo "ok   github-actions group excludes pullfrog/pullfrog*"
 else
   echo "FAIL github-actions group does not exclude pullfrog/pullfrog*"
   failures=$((failures + 1))
 fi
-if grep -A 1 '^ *pullfrog:$' <<< "$groups" \
-    | grep -qE '^ *patterns: \["pullfrog/pullfrog\*"\]$'; then
+if grep -qE '^ *patterns: \["pullfrog/pullfrog\*"\]$' \
+    < <(grep -A 1 '^ *pullfrog:$' <<< "$groups"); then
   echo "ok   pullfrog group holds pullfrog/pullfrog*"
 else
   echo "FAIL no pullfrog group for pullfrog/pullfrog*"
