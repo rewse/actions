@@ -120,6 +120,21 @@ for hook in pullfrog/pre-push/*.sh; do
   fi
 done
 
+# On Pullfrog's runner uv, uvx and npm resolve to the hosted toolcache ahead of
+# the shims setup-safe-chain installs, so every hook that runs them puts the
+# shims first or its installs skip Safe Chain's scan.
+for hook in pullfrog/pre-push/*.sh; do
+  grep -qE '(^|[[:space:]])(uv|uvx|npm|npx)[[:space:]]' "$hook" || continue
+  # shellcheck disable=SC2016 # The patterns are the hook's literal lines, not expansions.
+  if grep -qxF 'test -d "$HOME/.safe-chain/shims"' "$hook" &&
+    grep -qxF 'export PATH="$HOME/.safe-chain/shims:$PATH"' "$hook"; then
+    echo "ok   $(basename "$hook" .sh)_safe_chain_shims"
+  else
+    echo "FAIL $(basename "$hook" .sh)_safe_chain_shims: the shims are not put first on PATH"
+    failures=$((failures + 1))
+  fi
+done
+
 # These repositories' test and release workflows run npm ci with Safe Chain's
 # 96-hour minimum package age, so their hooks must install the same way before
 # running the locked packages.
