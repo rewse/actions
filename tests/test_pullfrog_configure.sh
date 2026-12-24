@@ -20,7 +20,8 @@ public=(actions ansible-playbooks cloudfront-waf continuum-github dotfiles
   mac-power-monitor-mqtt outlook-to-icloud-calendar rewse-blog
   textlint-config-rewse textlint-rule-ja-space-around-phrase zenn-content)
 private=(security-findings stock-price-fetcher)
-all=("${public[@]}" "${private[@]}")
+review_only=(teslamate)
+all=("${public[@]}" "${private[@]}" "${review_only[@]}")
 
 # run <log> [repo...] runs the script with the stub and sets $status.
 run() {
@@ -100,7 +101,7 @@ for repo in "${public[@]}"; do
   has "${repo}_auto_merge_on" "$log" \
     "config set auto-merge true --ack-auto-merge --repo rewse/$repo --yes"
 done
-for repo in "${private[@]}"; do
+for repo in "${private[@]}" "${review_only[@]}"; do
   has "${repo}_auto_merge_off" "$log" "config set auto-merge false --repo rewse/$repo --yes"
   lacks "${repo}_never_auto_merge_on" "$log" "auto-merge true --ack-auto-merge --repo rewse/$repo --yes"
 done
