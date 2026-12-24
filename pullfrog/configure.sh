@@ -25,6 +25,10 @@ public=(actions ansible-playbooks cloudfront-waf continuum-github dotfiles
   mac-power-monitor-mqtt outlook-to-icloud-calendar rewse-blog
   textlint-config-rewse textlint-rule-ja-space-around-phrase zenn-content)
 private=(security-findings stock-price-fetcher)
+# Pullfrog reviews these public repositories but never auto-merges there,
+# because its auto-merge squashes and rewse/teslamate merges its upstream
+# upgrade pull requests with a merge commit.
+review_only=(teslamate)
 
 # is_in <value> <list...> succeeds when <value> is one of <list>.
 is_in() {
@@ -37,11 +41,11 @@ is_in() {
 }
 
 if [ $# -eq 0 ]; then
-  repos=("${public[@]}" "${private[@]}")
+  repos=("${public[@]}" "${private[@]}" "${review_only[@]}")
 else
   repos=("$@")
   for repo in "${repos[@]}"; do
-    if ! is_in "$repo" "${public[@]}" "${private[@]}"; then
+    if ! is_in "$repo" "${public[@]}" "${private[@]}" "${review_only[@]}"; then
       echo "unknown repository: $repo" >&2
       exit 1
     fi
