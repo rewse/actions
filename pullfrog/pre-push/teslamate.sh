@@ -4,6 +4,11 @@
 # PostgreSQL and MQTT services of the devenv shell, so they run only in CI.
 set -euo pipefail
 
+# uvx in Pullfrog's shell resolves ahead of the Safe Chain shims that
+# setup-safe-chain puts on PATH, so put the shims back in front.
+test -d "$HOME/.safe-chain/shims"
+export PATH="$HOME/.safe-chain/shims:$PATH"
+
 nix run .#lint -- --ci
 
 # Each typos release changes its dictionary, so run the release that the
