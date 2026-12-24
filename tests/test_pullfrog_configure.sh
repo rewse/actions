@@ -15,7 +15,8 @@ echo "$*" >> "$PULLFROG_LOG"
 EOF
 chmod +x "$tmp/pullfrog"
 
-public=(actions ansible-playbooks cloudfront-waf continuum-github dotfiles
+public=(actions ansible-playbooks cloudfront-waf continuum-github
+  cra-github-search-live-folder dotfiles
   enecoq-data-fetcher gnucash-import-agent gnucash-quick-expense
   mac-power-monitor-mqtt outlook-to-icloud-calendar rewse-blog
   textlint-config-rewse textlint-rule-ja-space-around-phrase zenn-content)
@@ -116,6 +117,21 @@ for hook in pullfrog/pre-push/*.sh; do
     failures=$((failures + 1))
   else
     echo "ok   $(basename "$hook" .sh)_cooldown"
+  fi
+done
+
+# On Pullfrog's runner uv, uvx and npm resolve to the hosted toolcache ahead of
+# the shims setup-safe-chain installs, so every hook that runs them puts the
+# shims first or its installs skip Safe Chain's scan.
+for hook in pullfrog/pre-push/*.sh; do
+  grep -qE '(^|[[:space:]])(uv|uvx|npm|npx)[[:space:]]' "$hook" || continue
+  # shellcheck disable=SC2016 # The patterns are the hook's literal lines, not expansions.
+  if grep -qxF 'test -d "$HOME/.safe-chain/shims"' "$hook" &&
+    grep -qxF 'export PATH="$HOME/.safe-chain/shims:$PATH"' "$hook"; then
+    echo "ok   $(basename "$hook" .sh)_safe_chain_shims"
+  else
+    echo "FAIL $(basename "$hook" .sh)_safe_chain_shims: the shims are not put first on PATH"
+    failures=$((failures + 1))
   fi
 done
 
