@@ -17,10 +17,10 @@ chmod +x "$tmp/pullfrog"
 
 public=(actions ansible-playbooks cloudfront-waf continuum-github
   cra-github-search-live-folder dotfiles
-  enecoq-data-fetcher gnucash-import-agent gnucash-quick-expense
+  enecoq-data-fetcher gnucash-quick-expense
   mac-power-monitor-mqtt outlook-to-icloud-calendar rewse-blog
   textlint-config-rewse textlint-rule-ja-space-around-phrase zenn-content)
-private=(security-findings stock-price-fetcher)
+private=(finance security-findings stock-price-fetcher)
 review_only=(teslamate)
 all=("${public[@]}" "${private[@]}" "${review_only[@]}")
 

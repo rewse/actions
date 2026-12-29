@@ -22,10 +22,10 @@ read -ra pullfrog <<< "${PULLFROG:-npx -y pullfrog@0.1.152}"
 # dependabot-review.
 public=(actions ansible-playbooks cloudfront-waf continuum-github
   cra-github-search-live-folder dotfiles
-  enecoq-data-fetcher gnucash-import-agent gnucash-quick-expense
+  enecoq-data-fetcher gnucash-quick-expense
   mac-power-monitor-mqtt outlook-to-icloud-calendar rewse-blog
   textlint-config-rewse textlint-rule-ja-space-around-phrase zenn-content)
-private=(security-findings stock-price-fetcher)
+private=(finance security-findings stock-price-fetcher)
 # Pullfrog reviews these public repositories but never auto-merges there,
 # because its auto-merge squashes and rewse/teslamate merges its upstream
 # upgrade pull requests with a merge commit.
