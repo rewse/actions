@@ -38,6 +38,8 @@ check "checks the age of a nested Pullfrog release" "Check the age of that neste
 check "trusts a Pullfrog pin cleared in rewse/actions" "has already cleared review in \`rewse/actions\`"
 check "keeps the P1 bar for bugs that ordinary use hits" "Rate a bug that ordinary use or operation hits as P1"
 check "runs Lint and Test itself when the pull request has no runs" "run those checks yourself"
+check "treats queued or running CI as pending" "A queued or in-progress run is pending"
+check "holds approval while a needed check is unverified" "do not approve while any of them stays unverified"
 check "applies the shared rules to every pull request" "Apply these rules to every pull request"
 check "trusts the nested Pullfrog release in any update of rewse/actions" "In any pull request that updates \`rewse/actions\`"
 check "says why the nested Pullfrog release counts as cleared" "only through a pull request that Pullfrog approved or that the owner merged"
