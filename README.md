@@ -131,7 +131,7 @@ The step fails when no release meets the conditions or when the GitHub API canno
 
 ## trufflehog
 
-Scans the whole history of `main` for secrets with the [TruffleHog](https://github.com/trufflesecurity/trufflehog) image pinned by tag and digest in `trufflehog/Dockerfile`. Dependabot updates the tag and the digest together, and an image update with nothing else to release is tagged as a patch release automatically once the upstream release is 96 hours old, so callers follow new TruffleHog releases through their own Dependabot updates of this action. The action runs `trufflehog git` with `--branch main --fail --fail-on-scan-errors --no-update --github-actions` and fails when it finds a secret or cannot scan. Check out the full history with a local `main` branch first, which a scheduled or manual run on `main` has.
+Scans the whole history of `main` for secrets with the [TruffleHog](https://github.com/trufflesecurity/trufflehog) image pinned by tag and digest in `trufflehog/Dockerfile`. Dependabot updates the tag and the digest together, and an image update with nothing else to release is tagged as a patch release automatically once the upstream release is 96 hours old, so callers follow new TruffleHog releases through their own Dependabot updates of this action. The action runs `trufflehog git` with `--branch remotes/origin/main --fail --fail-on-scan-errors --no-update --github-actions` and fails when it finds a secret or cannot scan. Check out the full history first with `fetch-depth: 0`, which also fetches `origin/main` when the run is on another branch or a pull request. The action scans `main` in that case too, not the branch that is checked out.
 
 ```yaml
 - uses: actions/checkout@<commit SHA>  # vX.Y.Z
