@@ -14,10 +14,14 @@ runs:
   args:
     - git
     - file:///github/workspace
+    # TruffleHog scans a clone that maps the remote-tracking branches of the
+    # checkout to refs/remotes/origin/remotes/origin/*. A checkout of any branch
+    # has origin/main, but only a checkout of main has a local main, and
+    # TruffleHog resolves neither origin/main nor refs/remotes/origin/main.
     - --branch
-    - main
+    - remotes/origin/main
     - --fail
-    # Without this, a scan that cannot resolve main scans nothing and passes.
+    # Without this, a scan that cannot resolve the branch scans nothing and passes.
     - --fail-on-scan-errors
     - --no-update
     - --github-actions
